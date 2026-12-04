@@ -1,7 +1,7 @@
 # ADR-0001 — Run the agent in a loop of our own on the Messages API
 
-- Status: Proposed
-- Date: 2026-12-04
+- Status: Accepted
+- Date: 2026-12-04 (proposed and accepted)
 
 ## Context
 The agent reads a failed CI run, looks for the cause in a checkout of the repository, edits it, then
@@ -37,7 +37,7 @@ The agent must also be tested without the network, and its runs measured for the
 | What we maintain | the loop: dispatch, errors, limits, long outputs | options, hooks and custom tools, under the defaults of each new binary | a prompt and flags |
 
 ## Decision
-Proposed: option 1.
+Option 1.
 
 Restricted to our five tools, what the Agent SDK still brings is the loop and its compaction. In
 exchange it puts a binary between us and the API, with defaults we have to switch off: the default

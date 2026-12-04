@@ -3,14 +3,14 @@
 ## What this is
 An agent that reads a failed CI run, finds the cause and proposes a verified fix: a patch that makes
 the failing command pass again, checked before it is proposed.
-The project has just started: `ci-agent --help` is all the command does, and the agent loop is a
-proposal (ADR-0001).
+The project has just started: `ci-agent --help` is all the command does, and the agent loop decided
+in ADR-0001 is not written yet.
 
 Code, comments, docs and commit messages are in **English**.
 
 ## Stack
 - Python ≥ 3.12, managed with **uv**. Package: `src/ci_agent/`; command: `ci-agent`.
-- **Claude** through the Anthropic Messages API, in an agent loop of our own (proposed in ADR-0001).
+- **Claude** through the Anthropic Messages API, in an agent loop of our own (ADR-0001).
 - pytest; ruff (lint + format); pyright (strict).
 
 ## Commands — keep the Makefile in sync with this table
