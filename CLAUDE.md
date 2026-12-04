@@ -49,6 +49,9 @@ Code, comments, docs and commit messages are in **English**.
   messages included. Tools validate every argument: no path leads out of the temporary checkout.
 - An allowlisted command runs as an argument list, never through a shell, so nothing can be chained
   to it.
+- Allowlisted commands run in disposable Docker containers: no network, no secret, CPU, memory and
+  time limits. Only the install of the analyzed repository's dependencies has network access
+  (ADR-0002).
 - Add a dependency only with a reason stated in the PR description.
 
 ## Engineering standards

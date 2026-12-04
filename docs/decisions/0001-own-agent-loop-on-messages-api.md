@@ -63,7 +63,7 @@ The loop:
   ours if nothing of our own is left in it.
 - An allowlisted command such as `pytest` still runs the analyzed repository's code: the temporary
   directory limits where it runs, not what it does. Where the analysis runs (a disposable CI runner,
-  a container), and with which network access and secrets, needs an ADR of its own.
+  a container), and with which network access and secrets, needs an ADR of its own: ADR-0002.
 - Rule 3: the loop runs with a read-only token. Opening the pull request is a separate step that
   receives only the verified patch.
 - Verification: the failing command must pass after the patch, in a fresh checkout. How to reject a
