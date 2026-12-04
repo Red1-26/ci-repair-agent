@@ -1,0 +1,10 @@
+# Store every text file with LF and check it out with LF on every OS, whatever core.autocrlf
+# says, so a Windows clone matches CI (Linux) and the formatters never see CRLF.
+* text=auto eol=lf
+
+# Binary files (images): never touch their bytes.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
