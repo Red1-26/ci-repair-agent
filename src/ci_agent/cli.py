@@ -13,7 +13,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="ci-agent",
         description=DESCRIPTION,
-        epilog="Nothing runs yet: the agent loop is a proposal (ADR-0001).",
+        epilog="Nothing runs yet: the agent loop of ADR-0001 is not written yet.",
     )
     parser.parse_args(argv)
     parser.print_help()
