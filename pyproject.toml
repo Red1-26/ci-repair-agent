@@ -7,6 +7,9 @@ requires-python = ">=3.12"
 # None yet. The Anthropic SDK comes with the agent loop (ADR-0001).
 dependencies = []
 
+[project.scripts]
+ci-agent = "ci_agent.cli:main"
+
 [dependency-groups]
 dev = [
     "pre-commit",
