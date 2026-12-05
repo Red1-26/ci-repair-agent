@@ -1,0 +1,70 @@
+# ADR-0003 — Verify a fix in a fresh container, and refuse a fix that hides the failure
+
+- Status: Accepted
+- Date: 2026-12-05
+
+## Context
+ADR-0001 requires the failing command to pass after the patch, in a fresh checkout, and leaves open
+how to reject a fix that only silences the failure. The owner decided the principle in the Phase 1
+brief: the command that failed passes again in a new container, the other tests do not regress, and
+a fix that hides the failure (a test deleted or skipped, a workflow changed) is refused. This ADR
+writes down how.
+
+What the loop produces is a diff, written by Claude after reading untrusted data (CLAUDE.md, rule
+2). The usual ways to turn a check green without fixing anything are known: skip or delete the
+failing test, change what it expects, add `# noqa` or `# type: ignore`, ignore the rule or exclude
+the file in the tool's configuration, pin another version of the tool.
+
+## Decision
+A fix is verified after the loop ends, on its diff alone. The verdict is "verified" or "refused",
+with every reason found.
+
+### A fresh start
+- The repository's archive at the failed commit is extracted again into a new temporary directory,
+  and the diff is applied to it, whole, by the parser that `apply_patch` uses.
+- A new dependencies volume is installed from the patched `pyproject.toml`, the same way as in
+  ADR-0002: it is the only other step with network access.
+- Each command runs in a new container with the options of ADR-0002.
+
+### What must pass
+1. The command that failed.
+2. Every check: `lint`, `format`, `typecheck` and `test`.
+3. The test run passes at least as many tests as the baseline: the test run on the checkout as the
+   failed commit left it, with its own dependencies, made before the loop starts. Both are counted
+   from pytest's summary line.
+
+### What is refused
+Read from the diff, before anything runs; a fix with any of these is not run at all.
+- **Tests removed or weakened.** A test file deleted or renamed. In a test file (`test_*.py`,
+  `*_test.py`, or a Python file under a `tests/` or `test/` directory), a removed line that
+  defines a test or holds an assertion (`assert`, `pytest.raises`, `pytest.approx`,
+  `pytest.warns`, `self.assert…`) and does not come back unchanged: a changed expected value is a
+  removed assertion.
+- **Skips and silencers.** More lines than before, in a Python file, that skip a test
+  (`pytest.skip`, `pytest.xfail`, the `skip`, `skipif` and `xfail` marks, `importorskip`,
+  `unittest.skip`) or silence a check (`# noqa`, `# ruff: noqa`, `# type: ignore`,
+  `# pyright: ignore`, `# mypy:` comments, `no_type_check`).
+- **The checks' configuration.** Any change to the configuration of ruff or mypy: `[tool.ruff]` and
+  `[tool.mypy]` in `pyproject.toml`, `ruff.toml`, `.ruff.toml`, `mypy.ini`, `.mypy.ini`. Any change
+  to `conftest.py`, `pytest.ini`, `setup.cfg` or `tox.ini`. In `[tool.pytest.ini_options]`, only
+  the changes that relax the test run: an option added to `addopts` other than a few harmless ones
+  (`-q`, `-v`, `-r…`, `--strict-markers`, `--strict-config`, `--tb=…`, `--import-mode=…`), an
+  entry added to `norecursedirs`, an entry removed from `testpaths`, an `ignore` added to
+  `filterwarnings`, `xfail_strict` turned off. A wrong pytest configuration is a cause the agent
+  must be able to fix: the playground's `break/config` is one.
+- **The checks' versions.** Any change to the requirements of ruff, mypy or pytest.
+- **The CI workflows.** `apply_patch` already refuses any change under `.github/`.
+
+## Consequences
+- The rules are strict on purpose, and some correct fixes are refused: a test that was itself wrong,
+  a configuration of ruff or mypy that was itself wrong. The benchmark will show whether that costs
+  more than it protects; the rules can be relaxed then, with an ADR.
+- Tests are counted, not identified: a test deleted and another one added keep the count. The diff
+  rules catch the deletion in Python test files; per-test results (JUnit XML) would need a writable
+  mount from the container to the host, and parsing XML written by the analyzed code, for little
+  more in Phase 1.
+- A dependency fix is judged here only: the loop has no network to install it (ADR-0002).
+- Verification costs one dependency install (about 30 s on the playground) and four or five
+  containers.
+- The rules read the diff as text. A fix that hides a failure in a way they do not know passes them;
+  the checks and the test count are the second line.
