@@ -1,0 +1,21 @@
+{
+  "id": 47549333029,
+  "name": "CI",
+  "head_branch": "break/config",
+  "head_sha": "f73bc2544fd43503d9b3b2bbfd43b075edd88b54",
+  "status": "completed",
+  "conclusion": "failure",
+  "event": "push",
+  "run_attempt": 1,
+  "html_url": "https://github.com/Red1-26/ci-repair-playground/actions/runs/47549333029",
+  "display_title": "chore: tidy the pytest configuration",
+  "head_commit": {
+    "message": "chore: tidy the pytest configuration"
+  },
+  "repository": {
+    "full_name": "Red1-26/ci-repair-playground"
+  },
+  "head_repository": {
+    "full_name": "Red1-26/ci-repair-playground"
+  }
+}

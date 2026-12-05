@@ -1,0 +1,21 @@
+{
+  "id": 47549283677,
+  "name": "CI",
+  "head_branch": "break/typing",
+  "head_sha": "5b7e851bd3336e36bdb16e565d262767da5e4716",
+  "status": "completed",
+  "conclusion": "failure",
+  "event": "push",
+  "run_attempt": 1,
+  "html_url": "https://github.com/Red1-26/ci-repair-playground/actions/runs/47549283677",
+  "display_title": "refactor: shorten line_for",
+  "head_commit": {
+    "message": "refactor: shorten line_for"
+  },
+  "repository": {
+    "full_name": "Red1-26/ci-repair-playground"
+  },
+  "head_repository": {
+    "full_name": "Red1-26/ci-repair-playground"
+  }
+}
