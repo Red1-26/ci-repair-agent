@@ -35,7 +35,7 @@ def test_help_says_what_the_agent_does(capsys: pytest.CaptureFixture[str]) -> No
     # argparse wraps lines to the terminal's width.
     words = " ".join(help_text.split())
     assert "Read a failed CI run, find its cause and propose a verified fix." in words
-    assert "So far it reads failures" in words
+    assert "it never writes to GitHub" in words
 
 
 def test_without_arguments_it_prints_the_help(capsys: pytest.CaptureFixture[str]) -> None:

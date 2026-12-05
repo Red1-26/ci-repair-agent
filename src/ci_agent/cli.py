@@ -4,25 +4,48 @@ from __future__ import annotations
 
 import argparse
 import io
+import logging
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import get_args
 
 import httpx2
 
+from ci_agent.agent import (
+    DEFAULT_MODEL,
+    AgentConfig,
+    AgentError,
+    Effort,
+    load_system_prompt,
+    make_client,
+)
+from ci_agent.checkout import CheckoutError
 from ci_agent.failure import CiFailure, FailureError, read_failure
 from ci_agent.github import GitHubClient, GitHubError, check_repository
+from ci_agent.pricing import PricingError, load_prices
+from ci_agent.repair import repair
+from ci_agent.report import DEFAULT_REPORTS_DIR, Report, Verdict, write_report
+from ci_agent.sandbox import Docker, DockerCli, SandboxError, check_docker, ensure_image
 from ci_agent.settings import DEFAULT_ENV_FILE, SettingsError, load_settings
+from ci_agent.spend import (
+    DEFAULT_LEDGER_PATH,
+    BudgetExhaustedError,
+    LedgerError,
+    SpendGuard,
+    SpendLedger,
+    log_state,
+)
 
 DESCRIPTION = "Read a failed CI run, find its cause and propose a verified fix."
+EPILOG = (
+    "fix runs Claude on a checkout of the failed commit, with allowlisted commands in disposable "
+    "containers, then verifies the fix in fresh ones; it never writes to GitHub."
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="ci-agent",
-        description=DESCRIPTION,
-        epilog="So far it reads failures; the repair comes with the agent loop of ADR-0001.",
-    )
+    parser = argparse.ArgumentParser(prog="ci-agent", description=DESCRIPTION, epilog=EPILOG)
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
     show = commands.add_parser(
         "show-failure",
@@ -30,10 +53,35 @@ def build_parser() -> argparse.ArgumentParser:
         description="Read a failed run through the GitHub API and show the step that failed, "
         "its command, its error lines and the end of its output.",
     )
-    show.add_argument("repository", help="the repository, as owner/name")
-    which = show.add_mutually_exclusive_group(required=True)
-    which.add_argument("--run", type=int, help="the run's id, the number at the end of its URL")
-    which.add_argument("--branch", help="take the most recent failed run on this branch")
+    fix = commands.add_parser(
+        "fix",
+        help="repair a failed GitHub Actions run and verify the fix",
+        description="Reproduce the failure in a container, let Claude find and fix its cause, "
+        "verify the fix in fresh containers, and write a JSON and a Markdown report. Nothing is "
+        "pushed: the fix is in the reports.",
+    )
+    for command in (show, fix):
+        command.add_argument("repository", help="the repository, as owner/name")
+        which = command.add_mutually_exclusive_group(required=True)
+        which.add_argument("--run", type=int, help="the run's id, the number at the end of its URL")
+        which.add_argument("--branch", help="take the most recent failed run on this branch")
+    fix.add_argument(
+        "--model",
+        default=DEFAULT_MODEL,
+        help="the Claude model (default: %(default)s); it needs a price in data/prices.toml",
+    )
+    fix.add_argument(
+        "--effort",
+        choices=get_args(Effort),
+        default=AgentConfig.effort,
+        help="how much Claude thinks (default: %(default)s)",
+    )
+    fix.add_argument(
+        "--reports",
+        type=Path,
+        default=DEFAULT_REPORTS_DIR,
+        help="where to write the reports (default: %(default)s)",
+    )
     return parser
 
 
@@ -42,10 +90,14 @@ def main(
     *,
     env_file: Path | None = DEFAULT_ENV_FILE,
     github_transport: httpx2.BaseTransport | None = None,
+    anthropic_transport: httpx2.BaseTransport | None = None,
+    docker: Docker | None = None,
+    ledger_path: Path = DEFAULT_LEDGER_PATH,
 ) -> int:
     """Run the command with ``argv`` (the process arguments by default); return the exit status.
 
-    ``env_file`` and ``github_transport`` let the tests use their own settings and a fake GitHub.
+    The keyword arguments let the tests use their own settings, a fake GitHub, a fake Claude, a
+    fake docker and their own ledger.
     """
     _tolerate_unencodable_output()
     parser = build_parser()
@@ -53,6 +105,8 @@ def main(
     if args.command is None:
         parser.print_help()
         return 0
+    if args.command == "fix":
+        return _fix(args, env_file, github_transport, anthropic_transport, docker, ledger_path)
     try:
         repository = check_repository(args.repository)
         token = load_settings(env_file).github_token()
@@ -66,6 +120,84 @@ def main(
         return 1
     print(format_failure(failure))
     return 0
+
+
+def _fix(
+    args: argparse.Namespace,
+    env_file: Path | None,
+    github_transport: httpx2.BaseTransport | None,
+    anthropic_transport: httpx2.BaseTransport | None,
+    docker: Docker | None,
+    ledger_path: Path,
+) -> int:
+    """``ci-agent fix``: exit status 0 when the fix is verified, 1 otherwise."""
+    _show_progress()
+    try:
+        repository = check_repository(args.repository)
+        settings = load_settings(env_file)
+        token, key = settings.github_token(), settings.anthropic_api_key()
+        prices = load_prices()
+        prices.price(args.model)
+        guard = SpendGuard(SpendLedger(ledger_path), settings.ci_agent_budget_usd)
+        log_state(guard.spend())
+        guard.ensure_call_allowed()
+        docker = docker or DockerCli()
+        check_docker(docker)
+        ensure_image(docker)
+        client = make_client(key, transport=anthropic_transport)
+        with GitHubClient(token, transport=github_transport) as github:
+            run_id: int = args.run
+            if args.branch is not None:
+                run_id = github.latest_failed_run(repository, args.branch).id
+            report = repair(
+                github,
+                repository,
+                run_id,
+                client=client,
+                docker=docker,
+                guard=guard,
+                prices=prices,
+                prompt=load_system_prompt(),
+                config=AgentConfig(model=args.model, effort=args.effort),
+            )
+        secrets = (token.get_secret_value(), key.get_secret_value())
+        paths = write_report(report, secrets, args.reports)
+    except (
+        ValueError,
+        OSError,
+        SettingsError,
+        GitHubError,
+        FailureError,
+        PricingError,
+        LedgerError,
+        BudgetExhaustedError,
+        SandboxError,
+        CheckoutError,
+        AgentError,
+    ) as error:
+        print(f"ci-agent: error: {error}", file=sys.stderr)
+        return 1
+    print(format_report(report, paths))
+    return 0 if report.verdict is Verdict.VERIFIED else 1
+
+
+def format_report(report: Report, paths: Sequence[Path]) -> str:
+    """The outcome of a repair in a few lines, for a terminal."""
+    return "\n".join(
+        [
+            f"{report.repository} run {report.run_id} ({report.branch}): {report.verdict}",
+            f"{report.detail[:1].upper()}{report.detail[1:]}.",
+            f"Cost ${report.cost_usd:.4f}, {report.steps} steps, {report.duration_s:.0f} s.",
+            "Reports: " + ", ".join(str(path) for path in paths),
+        ]
+    )
+
+
+def _show_progress() -> None:
+    """The repair's steps on standard error; the HTTP clients' own lines are left out."""
+    logging.basicConfig(level=logging.INFO, format="ci-agent: %(message)s", stream=sys.stderr)
+    for name in ("httpx2", "anthropic"):
+        logging.getLogger(name).setLevel(logging.WARNING)
 
 
 def format_failure(failure: CiFailure) -> str:
