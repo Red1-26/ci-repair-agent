@@ -4,8 +4,9 @@
 An agent that reads a failed CI run, finds the cause and proposes a verified fix: a patch that makes
 the failing command pass again, checked before it is proposed.
 Work in progress: `ci-agent show-failure` reads a failed GitHub Actions run (the failed step, its
-command, its errors and output), and the agent loop of ADR-0001 runs Claude with its five tools;
-`ci-agent fix`, which verifies the fix and reports it, is not written yet.
+command, its errors and output), the agent loop of ADR-0001 runs Claude with its five tools, and
+a fix is verified in fresh containers (ADR-0003); `ci-agent fix`, which puts them together and
+reports, is not written yet.
 
 Code, comments, docs and commit messages are in **English**.
 
@@ -73,7 +74,8 @@ Code, comments, docs and commit messages are in **English**.
   dependencies; `sandbox.py`: the Docker containers of ADR-0002; `checkout.py`: the repository's
   files from its archive; `patch.py`: unified diffs; `tools.py`: the five tools of ADR-0001;
   `pricing.py`: the cost of each call; `spend.py`: the total budget and each repair's limits;
-  `agent.py`: the loop of ADR-0001 on the Messages API)
+  `agent.py`: the loop of ADR-0001 on the Messages API; `masking.py` and `verify.py`: the
+  verification of a fix, ADR-0003)
 - `prompts/` — `system.md`, the agent's system prompt
 - `data/prices.toml` — model prices, each with its source and the day it was checked
 - `tests/` — pytest; `network_guard.py` keeps every test off the network; `fake_github.py` serves the
