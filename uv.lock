@@ -39,6 +39,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx2" },
+    { name = "packaging" },
     { name = "pydantic-settings" },
 ]
 
@@ -53,6 +54,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "httpx2", specifier = ">=2.18.0" },
+    { name = "packaging", specifier = ">=26.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
 ]
 
