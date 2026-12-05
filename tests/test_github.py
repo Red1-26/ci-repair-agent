@@ -154,3 +154,18 @@ def test_valid_repository_names(name: str) -> None:
 def test_invalid_repository_names(name: str) -> None:
     with pytest.raises(ValueError, match="not a repository name"):
         check_repository(name)
+
+
+@pytest.mark.parametrize("sha", ["main", "f1ace1c", "../" + "0" * 38, "F" * 40, "0" * 41])
+def test_an_archive_needs_a_full_commit_sha(fake: FakeGitHub, sha: str) -> None:
+    with connect(fake) as github, pytest.raises(ValueError, match="not a full commit SHA"):
+        github.tarball(REPOSITORY, sha)
+    assert fake.requests == []
+
+
+def test_an_archive_too_large_is_refused(fake: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+    sha = "0" * 40
+    fake.tarballs[sha] = b"x" * 2000
+    monkeypatch.setattr(github_module, "MAX_TARBALL_BYTES", 1000)
+    with connect(fake) as github, pytest.raises(GitHubError, match="larger than 1000 bytes"):
+        github.tarball(REPOSITORY, sha)
