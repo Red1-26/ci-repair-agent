@@ -62,6 +62,12 @@ class PytestCounts:
     xpassed: int = 0
     deselected: int = 0
 
+    def __str__(self) -> str:
+        """The counts as pytest's summary line puts them: "10 passed, 2 failed"."""
+        return ", ".join(f"{value} {name}" for name, value in vars(self).items() if value) or (
+            "none ran"
+        )
+
 
 def pytest_counts(output: str) -> PytestCounts | None:
     """The counts of pytest's summary line, the last one in ``output``; None if there is none."""

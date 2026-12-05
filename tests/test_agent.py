@@ -200,7 +200,9 @@ def test_a_repair_reproduces_fixes_checks_and_explains(
         *(["run_command"] * len(CHECKS)),
     ]
     assert not any(call.is_error for call in run.tool_calls)
-    assert run.tool_calls[0].summary == "$ ruff check ."
+    assert run.tool_calls[0].summary == "ruff check .: exit code 1 (failed)"
+    assert run.tool_calls[2].summary == "modified src/invoicer/catalog.py (1 hunk)"
+    assert run.tool_calls[3].summary == "ruff check .: exit code 0 (passed)"
     assert [call.step for call in run.tool_calls] == [1, 2, 3, 4, 4, 4, 4]
     assert len(docker.runs) == 1 + len(CHECKS)
     assert not claude.responses

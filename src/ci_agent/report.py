@@ -16,7 +16,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from ci_agent.agent import AgentRun
+from ci_agent.agent import AgentRun, ToolCall
 from ci_agent.sandbox import CommandResult
 from ci_agent.verify import PytestCounts, Verification
 
@@ -237,16 +237,16 @@ def _markdown(report: Report) -> str:
                 for result in verification.results
             ]
         if verification.tests is not None:
-            lines += ["", f"Tests after the fix: {_tally(verification.tests)}."]
+            lines += ["", f"Tests after the fix: {verification.tests}."]
         if report.baseline is not None:
-            lines += [f"Tests before the fix: {_tally(report.baseline)}."]
+            lines += [f"Tests before the fix: {report.baseline}."]
     if agent is not None:
         lines += ["", "## Steps", ""]
         lines += [f"The loop stopped: {agent.detail}."]
         if agent.tool_calls:
             lines += [""]
             lines += [
-                f"{index}. step {call.step}, `{call.name}` {_cell(call.arguments)}: "
+                f"{index}. step {call.step}, `{call.name}`{_arguments(call)}: "
                 f"{'refused: ' if call.is_error else ''}{_cell(call.summary)}"
                 for index, call in enumerate(agent.tool_calls, 1)
             ]
@@ -288,6 +288,6 @@ def _result(result: CommandResult) -> str:
     return f"**failed** (exit code {result.exit_code})"
 
 
-def _tally(counts: PytestCounts) -> str:
-    parts = [f"{value} {name}" for name, value in vars(counts).items() if value]
-    return ", ".join(parts) or "none ran"
+def _arguments(call: ToolCall) -> str:
+    """A call's input, except a patch's: the diff above shows what the patches changed."""
+    return "" if call.name == "apply_patch" else f" {_cell(call.arguments)}"

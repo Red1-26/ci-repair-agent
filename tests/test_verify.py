@@ -292,3 +292,9 @@ def test_pytest_counts_reads_the_summary_line(output: str, counts: PytestCounts)
 )
 def test_pytest_counts_without_a_summary_line(output: str) -> None:
     assert pytest_counts(output) is None
+
+
+def test_counts_read_like_pytest_s_summary() -> None:
+    assert str(PytestCounts(passed=10, failed=2)) == "10 passed, 2 failed"
+    assert str(PytestCounts(errors=1)) == "1 errors"
+    assert str(PytestCounts()) == "none ran"

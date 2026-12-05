@@ -361,12 +361,13 @@ class Agent:
                 name=block.name,
                 arguments=_preview(json.dumps(block.input, ensure_ascii=False)),
                 is_error=result.is_error,
-                summary=_preview(result.content.strip().split("\n", 1)[0]),
+                summary=_preview(result.summary or result.content.strip().split("\n", 1)[0]),
                 duration_s=time.monotonic() - started,
             )
             self._tool_calls.append(call)
             status = "refused" if call.is_error else "done"
-            logger.info("  %s %s: %s: %s", call.name, call.arguments, status, call.summary)
+            shown = "" if call.name == "apply_patch" else f" {call.arguments}"  # in the diff
+            logger.info("  %s%s: %s: %s", call.name, shown, status, call.summary)
             results.append(
                 {
                     "type": "tool_result",
