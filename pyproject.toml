@@ -45,4 +45,6 @@ pythonVersion = "3.12"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --strict-markers"
+# Tests that start real containers run only with `make test-docker`.
+addopts = "-q --strict-markers -m 'not docker'"
+markers = ["docker: starts real Docker containers (opt-in: make test-docker)"]
