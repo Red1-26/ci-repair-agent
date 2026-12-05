@@ -4,7 +4,8 @@
 An agent that reads a failed CI run, finds the cause and proposes a verified fix: a patch that makes
 the failing command pass again, checked before it is proposed.
 Work in progress: `ci-agent show-failure` reads a failed GitHub Actions run (the failed step, its
-command, its errors and output); the agent loop decided in ADR-0001 is not written yet.
+command, its errors and output), and the agent loop of ADR-0001 runs Claude with its five tools;
+`ci-agent fix`, which verifies the fix and reports it, is not written yet.
 
 Code, comments, docs and commit messages are in **English**.
 
@@ -71,9 +72,12 @@ Code, comments, docs and commit messages are in **English**.
   `allowlist.py`: the commands that may run; `requirements.py`: the analyzed repository's
   dependencies; `sandbox.py`: the Docker containers of ADR-0002; `checkout.py`: the repository's
   files from its archive; `patch.py`: unified diffs; `tools.py`: the five tools of ADR-0001;
-  `pricing.py`: the cost of each call; `spend.py`: the total budget and each repair's limits)
+  `pricing.py`: the cost of each call; `spend.py`: the total budget and each repair's limits;
+  `agent.py`: the loop of ADR-0001 on the Messages API)
+- `prompts/` — `system.md`, the agent's system prompt
 - `data/prices.toml` — model prices, each with its source and the day it was checked
 - `tests/` — pytest; `network_guard.py` keeps every test off the network; `fake_github.py` serves the
   runs recorded in `tests/fixtures/playground` and archives made by `tarballs.py`; `fake_docker.py`
-  stands in for Docker, except in the opt-in `test_sandbox_docker.py`
+  stands in for Docker, except in the opt-in `test_sandbox_docker.py`; `fake_claude.py` replays
+  Claude's responses through the real SDK
 - `docs/decisions/` — ADRs
