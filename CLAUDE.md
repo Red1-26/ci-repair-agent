@@ -70,7 +70,9 @@ Code, comments, docs and commit messages are in **English**.
   configuration; `github.py`: the read-only GitHub client; `ci_log.py` and `failure.py`: what failed;
   `allowlist.py`: the commands that may run; `requirements.py`: the analyzed repository's
   dependencies; `sandbox.py`: the Docker containers of ADR-0002; `checkout.py`: the repository's
-  files from its archive; `patch.py`: unified diffs; `tools.py`: the five tools of ADR-0001)
+  files from its archive; `patch.py`: unified diffs; `tools.py`: the five tools of ADR-0001;
+  `pricing.py`: the cost of each call; `spend.py`: the total budget and each repair's limits)
+- `data/prices.toml` — model prices, each with its source and the day it was checked
 - `tests/` — pytest; `network_guard.py` keeps every test off the network; `fake_github.py` serves the
   runs recorded in `tests/fixtures/playground` and archives made by `tarballs.py`; `fake_docker.py`
   stands in for Docker, except in the opt-in `test_sandbox_docker.py`

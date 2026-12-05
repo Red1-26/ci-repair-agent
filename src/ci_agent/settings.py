@@ -8,9 +8,10 @@ printing or logging the settings shows ``**********`` instead of their value.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from pathlib import Path
 
-from pydantic import SecretStr, ValidationError
+from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_ENV_FILE = Path(".env")
@@ -39,6 +40,8 @@ class Settings(BaseSettings):
     # A fine-grained personal access token, read-only: Actions and Contents (CLAUDE.md, rule 3).
     # Not GITHUB_TOKEN or GH_TOKEN, which the gh command reads.
     ci_agent_github_token: SecretStr = SecretStr("")
+    # The total the agent may spend on Claude, all repairs together, in US dollars (spend.py).
+    ci_agent_budget_usd: Decimal = Field(default=Decimal(20), gt=0)
 
     def github_token(self) -> SecretStr:
         """The GitHub token, or ``SettingsError`` if it is missing."""

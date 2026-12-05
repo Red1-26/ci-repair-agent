@@ -80,6 +80,16 @@ def test_the_secrets_never_show(tmp_path: Path) -> None:
         assert ANTHROPIC_KEY not in shown
 
 
+@pytest.mark.parametrize("value", ["lots-of-money", "0.000", "-5.25"])
+def test_an_invalid_value_is_reported_without_it(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("CI_AGENT_BUDGET_USD", value)
+    with pytest.raises(SettingsError, match="CI_AGENT_BUDGET_USD") as caught:
+        load_settings(None)
+    assert value not in str(caught.value)
+
+
 def test_the_settings_cannot_be_changed() -> None:
     settings = load_settings(None)
     with pytest.raises(ValueError, match="frozen"):
