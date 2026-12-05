@@ -22,6 +22,7 @@ Code, comments, docs and commit messages are in **English**.
 | `make format` | auto-format and auto-fix |
 | `make typecheck` | `pyright`, strict mode |
 | `make test` | `pytest`, no network access |
+| `make test-docker` | pull the sandbox image, then the tests that start real Docker containers (opt-in) |
 
 ## Non-negotiable rules — never relax them; if a request conflicts, stop and ask
 1. **Pull requests only on the owner's repositories.** The agent opens a pull request only on a
@@ -66,7 +67,10 @@ Code, comments, docs and commit messages are in **English**.
 
 ## Layout
 - `src/ci_agent/` — application code (`cli.py`: the `ci-agent` command; `settings.py`: secrets and
-  configuration; `github.py`: the read-only GitHub client; `ci_log.py` and `failure.py`: what failed)
+  configuration; `github.py`: the read-only GitHub client; `ci_log.py` and `failure.py`: what failed;
+  `allowlist.py`: the commands that may run; `requirements.py`: the analyzed repository's
+  dependencies; `sandbox.py`: the Docker containers of ADR-0002)
 - `tests/` — pytest; `network_guard.py` keeps every test off the network; `fake_github.py` serves the
-  runs recorded in `tests/fixtures/playground`
+  runs recorded in `tests/fixtures/playground`; `fake_docker.py` stands in for Docker, except in the
+  opt-in `test_sandbox_docker.py`
 - `docs/decisions/` — ADRs

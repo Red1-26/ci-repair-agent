@@ -9,7 +9,9 @@ is built under (pull requests only on its owner's repositories, read-only analys
 commands, no secrets in its output) are in [CLAUDE.md](CLAUDE.md).
 
 ## Run it
-Prerequisites: [uv](https://docs.astral.sh/uv/) and `make`.
+Prerequisites: [uv](https://docs.astral.sh/uv/) and `make`; [Docker](https://docs.docker.com/get-started/get-docker/)
+for the commands the agent runs on the analyzed code, each in a disposable container
+([ADR-0002](docs/decisions/0002-allowlisted-commands-in-disposable-containers.md)).
 
 ```sh
 make setup              # dependencies and pre-commit hooks
@@ -17,6 +19,7 @@ uv run ci-agent --help
 # with CI_AGENT_GITHUB_TOKEN in .env (see .env.example):
 uv run ci-agent show-failure Red1-26/ci-repair-playground --branch break/lint
 make check              # lint, type check, tests
+make test-docker        # the tests that start real containers
 ```
 
 ## License
