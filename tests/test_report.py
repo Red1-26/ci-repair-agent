@@ -56,6 +56,14 @@ def agent_run(**changes: Any) -> AgentRun:
                 summary="`ruff check .` failed | exit code 1",
                 duration_s=1.5,
             ),
+            ToolCall(
+                step=2,
+                name="apply_patch",
+                arguments='{"patch": "--- a/src/x.py\\n+++ b/src/x.py\\n@@ -1 +0,0 @@\\n"}',
+                is_error=False,
+                summary="modified src/x.py (1 hunk)",
+                duration_s=0.0,
+            ),
         ),
         diff="--- a/src/x.py\n+++ b/src/x.py\n@@ -1 +0,0 @@\n-import os\n",
         changed_files=("src/x.py",),
@@ -177,6 +185,8 @@ def test_table_cells_and_steps_stay_on_one_line() -> None:
     markdown = make_report(step="Lint | all", ci_command="ruff check .\nruff format").to_markdown()
     assert "| Failed step | Lint \\| all: `ruff check . ruff format` |" in markdown
     assert '1. step 1, `run_command` {"name": "lint"}: \'ruff check .\' failed \\| exit' in markdown
+    # A patch's input is left out: the diff above shows it.
+    assert "2. step 2, `apply_patch`: modified src/x.py (1 hunk)\n" in markdown
 
 
 def test_redact_replaces_every_secret_and_skips_blank_ones() -> None:

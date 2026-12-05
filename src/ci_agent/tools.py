@@ -41,6 +41,9 @@ class ToolError(Exception):
 class ToolResult:
     content: str
     is_error: bool = False
+    #: How the call ended, in one line, for the report: set when the first line of ``content``
+    #: does not say it (a command's exit code, the files a patch changed).
+    summary: str = ""
 
 
 class _Input(BaseModel):
@@ -201,7 +204,17 @@ class Workspace:
             content = self._dispatch(data)
         except (ToolError, PatchError, SandboxError) as error:
             return ToolResult(str(error), True)
-        return ToolResult(_cap(content))
+        return ToolResult(_cap(content), summary=self._summary(data, content))
+
+    def _summary(self, data: _Input, content: str) -> str:
+        match data:
+            case RunCommandInput():
+                result = self.command_results[-1]
+                return f"{result.command}: {command_status(result, allowed(data.name).timeout_s)}"
+            case ApplyPatchInput():
+                return "; ".join(content.split("\n")[1:])  # the files, after "applied:"
+            case _:
+                return ""
 
     def _dispatch(self, data: _Input) -> str:
         match data:
@@ -401,17 +414,23 @@ class Workspace:
 
 def format_command_result(result: CommandResult, timeout_s: float) -> str:
     """A command's run, as Claude sees it: the command, how it ended, then its output."""
-    if result.timed_out:
-        status = f"stopped: it took longer than {timeout_s:g} s"
-    else:
-        status = f"exit code {result.exit_code} ({'passed' if result.passed else 'failed'})"
     lines = [clean_line(line) for line in result.output.splitlines()]
     shown = excerpt(lines, head=40, max_lines=300, max_line_chars=MAX_LINE_CHARS)
-    parts = [f"$ {result.command}", f"{status}, {result.duration_s:.1f} s"]
+    parts = [
+        f"$ {result.command}",
+        f"{command_status(result, timeout_s)}, {result.duration_s:.1f} s",
+    ]
     if result.omitted_bytes:
         parts.append(f"[the output was cut: {result.omitted_bytes} bytes omitted in the middle]")
     parts.append(shown.text if shown.text else "(no output)")
     return "\n".join(parts)
+
+
+def command_status(result: CommandResult, timeout_s: float) -> str:
+    """How a command ended: its exit code, or the time limit it reached."""
+    if result.timed_out:
+        return f"stopped: it took longer than {timeout_s:g} s"
+    return f"exit code {result.exit_code} ({'passed' if result.passed else 'failed'})"
 
 
 def _describe(file_patch: FilePatch, loose: int) -> str:
@@ -422,7 +441,8 @@ def _describe(file_patch: FilePatch, loose: int) -> str:
     elif file_patch.old_path != file_patch.new_path:
         line = f"renamed {file_patch.old_path} to {file_patch.new_path}"
     else:
-        line = f"modified {file_patch.new_path} ({len(file_patch.hunks)} hunks)"
+        count = len(file_patch.hunks)
+        line = f"modified {file_patch.new_path} ({count} hunk{'' if count == 1 else 's'})"
     if loose:
         line += f"; {loose} hunks matched only with trailing whitespace ignored"
     return line

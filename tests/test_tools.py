@@ -193,8 +193,10 @@ def test_search_refuses_an_invalid_pattern(workspace: Workspace) -> None:
 def test_run_command_runs_an_allowlisted_command_in_the_sandbox(
     workspace: Workspace, docker: FakeDocker
 ) -> None:
-    content = ok(workspace, "run_command", name="lint")
-    assert content == "$ ruff check .\nexit code 1 (failed), 1.2 s\nF401 unused import"
+    result = workspace.call("run_command", {"name": "lint"})
+    assert result.content == "$ ruff check .\nexit code 1 (failed), 1.2 s\nF401 unused import"
+    assert result.summary == "ruff check .: exit code 1 (failed)"
+    assert workspace.call("read_file", {"path": "pyproject.toml"}).summary == ""
     [call] = docker.calls
     assert call.entrypoint == "ruff"
     assert [result.name for result in workspace.command_results] == ["lint"]
@@ -215,10 +217,12 @@ def test_run_command_without_a_sandbox_is_refused(root: Path) -> None:
 def test_a_command_past_its_time_limit_says_so(root: Path) -> None:
     docker = FakeDocker(answer=lambda call: done(None, "collected 3 items\n", 300.4))
     workspace = Workspace(root, Sandbox(root, "v", docker=docker))
-    assert ok(workspace, "run_command", name="test").split("\n")[:2] == [
+    result = workspace.call("run_command", {"name": "test"})
+    assert result.content.split("\n")[:2] == [
         "$ pytest",
         "stopped: it took longer than 300 s, 300.4 s",
     ]
+    assert result.summary == "pytest: stopped: it took longer than 300 s"
 
 
 def test_a_long_command_output_is_cut_in_the_middle(workspace: Workspace) -> None:
@@ -245,9 +249,9 @@ FIX = """\
 def test_apply_patch_changes_the_checkout_and_the_diff_shows_it(
     workspace: Workspace, root: Path
 ) -> None:
-    assert ok(workspace, "apply_patch", patch=FIX) == (
-        "applied:\nmodified src/invoicer/catalog.py (1 hunks)"
-    )
+    result = workspace.call("apply_patch", {"patch": FIX})
+    assert result.content == "applied:\nmodified src/invoicer/catalog.py (1 hunk)"
+    assert result.summary == "modified src/invoicer/catalog.py (1 hunk)"
     assert (root / "src/invoicer/catalog.py").read_text().startswith("from dataclasses")
     assert workspace.changed_files() == ["src/invoicer/catalog.py"]
     assert workspace.diff() == (
