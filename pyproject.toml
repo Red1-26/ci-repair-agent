@@ -6,6 +6,7 @@ license = "MIT"
 requires-python = ">=3.12"
 # The Anthropic SDK comes with the agent loop (ADR-0001).
 dependencies = [
+    "anthropic>=2.17.0",
     "httpx2>=2.18.0",
     "packaging>=26.4",
     "pydantic-settings>=2.16.4",
