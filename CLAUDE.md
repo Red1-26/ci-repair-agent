@@ -3,8 +3,8 @@
 ## What this is
 An agent that reads a failed CI run, finds the cause and proposes a verified fix: a patch that makes
 the failing command pass again, checked before it is proposed.
-The project has just started: `ci-agent --help` is all the command does, and the agent loop decided
-in ADR-0001 is not written yet.
+Work in progress: `ci-agent show-failure` reads a failed GitHub Actions run (the failed step, its
+command, its errors and output); the agent loop decided in ADR-0001 is not written yet.
 
 Code, comments, docs and commit messages are in **English**.
 
@@ -65,6 +65,8 @@ Code, comments, docs and commit messages are in **English**.
 - Never push to `main`: branch, PR, green CI, then a rebase merge.
 
 ## Layout
-- `src/ci_agent/` — application code (`cli.py`: the `ci-agent` command)
-- `tests/` — pytest; `network_guard.py` keeps every test off the network
+- `src/ci_agent/` — application code (`cli.py`: the `ci-agent` command; `settings.py`: secrets and
+  configuration; `github.py`: the read-only GitHub client; `ci_log.py` and `failure.py`: what failed)
+- `tests/` — pytest; `network_guard.py` keeps every test off the network; `fake_github.py` serves the
+  runs recorded in `tests/fixtures/playground`
 - `docs/decisions/` — ADRs
