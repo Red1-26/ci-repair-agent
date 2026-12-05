@@ -1,0 +1,21 @@
+{
+  "id": 47549252529,
+  "name": "CI",
+  "head_branch": "break/lint",
+  "head_sha": "f1ace1cf16dfbad8096f9d2156082416a26683ea",
+  "status": "completed",
+  "conclusion": "failure",
+  "event": "push",
+  "run_attempt": 1,
+  "html_url": "https://github.com/Red1-26/ci-repair-playground/actions/runs/47549252529",
+  "display_title": "feat: list the catalog's product codes",
+  "head_commit": {
+    "message": "feat: list the catalog's product codes\n\nThe order form needs every code, sorted."
+  },
+  "repository": {
+    "full_name": "Red1-26/ci-repair-playground"
+  },
+  "head_repository": {
+    "full_name": "Red1-26/ci-repair-playground"
+  }
+}

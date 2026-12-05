@@ -1,0 +1,21 @@
+{
+  "id": 47549228699,
+  "name": "CI",
+  "head_branch": "break/test",
+  "head_sha": "0b478ebd530610d61f70a2a0cf11f9c7a950d330",
+  "status": "completed",
+  "conclusion": "failure",
+  "event": "push",
+  "run_attempt": 1,
+  "html_url": "https://github.com/Red1-26/ci-repair-playground/actions/runs/47549228699",
+  "display_title": "refactor: compute the VAT from the subtotal",
+  "head_commit": {
+    "message": "refactor: compute the VAT from the subtotal\n\nOne multiplication instead of two."
+  },
+  "repository": {
+    "full_name": "Red1-26/ci-repair-playground"
+  },
+  "head_repository": {
+    "full_name": "Red1-26/ci-repair-playground"
+  }
+}

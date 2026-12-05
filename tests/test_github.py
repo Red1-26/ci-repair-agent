@@ -1,0 +1,156 @@
+"""Tests for the read-only GitHub client, against the fake GitHub."""
+
+from __future__ import annotations
+
+import httpx2
+import pytest
+from pydantic import SecretStr
+
+from ci_agent import github as github_module
+from ci_agent.github import GitHubClient, GitHubError, check_repository
+from fake_github import LOG_HOST, REPOSITORY, RUNS, TOKEN, FakeGitHub, load_log
+
+
+@pytest.fixture
+def fake() -> FakeGitHub:
+    return FakeGitHub()
+
+
+def connect(fake: FakeGitHub, token: str = TOKEN) -> GitHubClient:
+    return GitHubClient(SecretStr(token), transport=fake.transport())
+
+
+def test_reads_a_run(fake: FakeGitHub) -> None:
+    with connect(fake) as github:
+        run = github.run(REPOSITORY, RUNS["lint"].run_id)
+    assert (run.head_branch, run.status, run.conclusion) == ("break/lint", "completed", "failure")
+    assert run.head_repository is not None
+    assert run.head_repository.full_name == REPOSITORY
+    assert run.head_commit is not None
+    assert run.head_commit.message.startswith("feat: list the catalog's product codes")
+
+
+def test_finds_the_latest_failed_run_of_a_branch(fake: FakeGitHub) -> None:
+    with connect(fake) as github:
+        run = github.latest_failed_run(REPOSITORY, "break/typing")
+    assert run.id == RUNS["typing"].run_id
+    params = fake.requests[-1].url.params
+    assert (params["branch"], params["status"]) == ("break/typing", "failure")
+
+
+def test_a_branch_without_a_failed_run_is_an_error(fake: FakeGitHub) -> None:
+    with connect(fake) as github, pytest.raises(GitHubError, match="no failed run on branch"):
+        github.latest_failed_run(REPOSITORY, "main")
+
+
+def test_reads_the_jobs_and_their_steps(fake: FakeGitHub) -> None:
+    with connect(fake) as github:
+        jobs = github.jobs(REPOSITORY, RUNS["test"].run_id)
+    assert [job.name for job in jobs] == ["check"]
+    assert [step.name for step in jobs[0].steps if step.conclusion == "failure"] == ["Test"]
+    assert fake.requests[-1].url.params["filter"] == "latest"
+
+
+def test_a_log_is_fetched_from_the_redirect_without_the_token(fake: FakeGitHub) -> None:
+    job_id = RUNS["config"].job_id
+    with connect(fake) as github:
+        text = github.job_log(REPOSITORY, job_id)
+    assert text == load_log(job_id).decode("utf-8")
+    to_api, to_storage = fake.requests
+    assert to_api.headers["authorization"] == f"Bearer {TOKEN}"
+    assert to_storage.url.host == LOG_HOST
+    assert "authorization" not in to_storage.headers
+
+
+def test_only_get_requests_are_sent(fake: FakeGitHub) -> None:
+    recorded = RUNS["dependency"]
+    with connect(fake) as github:
+        github.run(REPOSITORY, recorded.run_id)
+        github.jobs(REPOSITORY, recorded.run_id)
+        github.job_log(REPOSITORY, recorded.job_id)
+    assert {request.method for request in fake.requests} == {"GET"}
+
+
+@pytest.mark.parametrize(
+    ("status", "words"),
+    [
+        (401, "invalid or has expired"),
+        (403, "lacks a permission"),
+        (404, "no access to this repository"),
+        (410, "logs expire after 90 days"),
+        (500, "HTTP 500"),
+    ],
+)
+def test_refusals_become_clear_errors(fake: FakeGitHub, status: int, words: str) -> None:
+    fake.failures[f"/repos/{REPOSITORY}/actions/runs/1"] = status
+    with connect(fake) as github, pytest.raises(GitHubError) as caught:
+        github.run(REPOSITORY, 1)
+    assert words in str(caught.value)
+    assert TOKEN not in str(caught.value)
+
+
+def test_a_wrong_token_is_refused(fake: FakeGitHub) -> None:
+    with connect(fake, "github_pat_wrong") as github, pytest.raises(GitHubError, match="expired"):
+        github.run(REPOSITORY, RUNS["lint"].run_id)
+
+
+def test_an_unreachable_github_is_an_error() -> None:
+    def refuse(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("unreachable", request=request)
+
+    github = GitHubClient(SecretStr(TOKEN), transport=httpx2.MockTransport(refuse))
+    with github, pytest.raises(GitHubError, match="no answer"):
+        github.run(REPOSITORY, 1)
+
+
+def test_a_log_redirect_to_plain_http_is_refused() -> None:
+    def redirect(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(302, headers={"location": "http://example.com/log.txt"})
+
+    github = GitHubClient(SecretStr(TOKEN), transport=httpx2.MockTransport(redirect))
+    with github, pytest.raises(GitHubError, match="not HTTPS"):
+        github.job_log(REPOSITORY, 1)
+
+
+def test_a_log_too_large_is_refused(fake: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(github_module, "MAX_LOG_BYTES", 1000)
+    with connect(fake) as github, pytest.raises(GitHubError, match="larger than 1000 bytes"):
+        github.job_log(REPOSITORY, RUNS["lint"].job_id)
+
+
+def test_an_empty_token_is_refused() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        GitHubClient(SecretStr("  "))
+
+
+def test_the_client_does_not_show_its_token(fake: FakeGitHub) -> None:
+    with connect(fake) as github:
+        assert TOKEN not in repr(github)
+
+
+@pytest.mark.parametrize(
+    "name", ["Red1-26/ci-repair-playground", "a/b", "owner/name.with-dots_and-dashes"]
+)
+def test_valid_repository_names(name: str) -> None:
+    assert check_repository(name) == name
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "",
+        "owner",
+        "owner/",
+        "/name",
+        "owner/name/extra",
+        "owner/..",
+        "owner/.",
+        "own er/name",
+        "-owner/name",
+        "owner/name?per_page=1",
+        "../../etc/passwd",
+    ],
+)
+def test_invalid_repository_names(name: str) -> None:
+    with pytest.raises(ValueError, match="not a repository name"):
+        check_repository(name)

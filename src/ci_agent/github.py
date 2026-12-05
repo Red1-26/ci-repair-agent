@@ -1,0 +1,212 @@
+"""A read-only GitHub client: a workflow run, its jobs and their logs (CLAUDE.md, rule 3).
+
+It only sends GET requests. The token is a fine-grained personal access token limited to read
+access (Actions and Contents). It goes in the Authorization header of requests to the API and
+nowhere else: never in a URL, a log or an error message. GitHub answers a log download with a
+redirect to a storage address, which is fetched without the token.
+
+Everything the API returns about a run (names, branches, commit messages) comes from the analyzed
+repository: it is data, never instructions (CLAUDE.md, rule 2).
+"""
+
+from __future__ import annotations
+
+import re
+from types import TracebackType
+from typing import Any, Self
+
+import httpx2
+from pydantic import BaseModel, ConfigDict, SecretStr
+
+API_URL = "https://api.github.com"
+API_VERSION = "2022-11-28"
+USER_AGENT = "ci-repair-agent"
+# A job log is a few hundred kilobytes; anything far bigger is not worth reading whole.
+MAX_LOG_BYTES = 20 * 1024 * 1024
+_REDIRECTS = frozenset({301, 302, 303, 307, 308})
+# owner/name, as GitHub allows them: no path separator, nothing that leaves /repos/{owner}/{name}.
+_REPOSITORY = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
+_STATUS_MESSAGES = {
+    401: "the token is invalid or has expired (CI_AGENT_GITHUB_TOKEN)",
+    403: "access refused: the token lacks a permission (Actions: read, Contents: read), "
+    "or the rate limit is reached",
+    404: "not found, or the token has no access to this repository",
+    410: "gone: GitHub no longer keeps it (logs expire after 90 days)",
+}
+
+
+class GitHubError(Exception):
+    """GitHub refused a request or could not be reached. The message never contains the token."""
+
+
+def check_repository(name: str) -> str:
+    """``name`` if it is an ``owner/name`` repository name, else ``ValueError``."""
+    if not _REPOSITORY.fullmatch(name) or name.split("/")[1] in {".", ".."}:
+        raise ValueError(f"not a repository name (owner/name): {name!r}")
+    return name
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+
+class RepositoryRef(_Model):
+    full_name: str
+
+
+class HeadCommit(_Model):
+    message: str = ""
+
+
+class Run(_Model):
+    """A workflow run, with the fields the agent reads."""
+
+    id: int
+    name: str = ""
+    head_branch: str | None = None
+    head_sha: str
+    status: str
+    conclusion: str | None = None
+    event: str = ""
+    html_url: str = ""
+    display_title: str = ""
+    head_commit: HeadCommit | None = None
+    repository: RepositoryRef
+    # The repository the tested code comes from: another one for a pull request from a fork.
+    head_repository: RepositoryRef | None = None
+
+
+class Step(_Model):
+    name: str
+    number: int
+    conclusion: str | None = None
+
+
+class Job(_Model):
+    id: int
+    name: str
+    conclusion: str | None = None
+    html_url: str = ""
+    steps: tuple[Step, ...] = ()
+
+
+class _Jobs(_Model):
+    jobs: tuple[Job, ...]
+
+
+class _Runs(_Model):
+    workflow_runs: tuple[Run, ...]
+
+
+class GitHubClient:
+    """GET requests to the GitHub API with a read-only token. Use it as a context manager."""
+
+    def __init__(
+        self,
+        token: SecretStr,
+        *,
+        transport: httpx2.BaseTransport | None = None,
+        timeout: float = 30.0,
+    ) -> None:
+        value = token.get_secret_value()
+        if not value.strip():
+            raise ValueError("the GitHub token is empty")
+        self._authorization = {"Authorization": f"Bearer {value}"}
+        self._client = httpx2.Client(
+            base_url=API_URL,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": API_VERSION,
+                "User-Agent": USER_AGENT,
+            },
+            timeout=timeout,
+            transport=transport,
+            follow_redirects=False,
+        )
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._client.close()
+
+    def run(self, repository: str, run_id: int) -> Run:
+        """One workflow run."""
+        path = f"/repos/{check_repository(repository)}/actions/runs/{int(run_id)}"
+        return Run.model_validate(self._json(path, what=f"run {run_id}"))
+
+    def latest_failed_run(self, repository: str, branch: str) -> Run:
+        """The most recent failed run on ``branch``."""
+        path = f"/repos/{check_repository(repository)}/actions/runs"
+        params = {"branch": branch, "status": "failure", "per_page": 1}
+        runs = _Runs.model_validate(self._json(path, params, what="runs")).workflow_runs
+        if not runs:
+            raise GitHubError(f"no failed run on branch {branch!r} of {repository}")
+        return runs[0]
+
+    def jobs(self, repository: str, run_id: int) -> tuple[Job, ...]:
+        """The jobs of the run's latest attempt (up to 100: more is not a Phase 1 case)."""
+        path = f"/repos/{check_repository(repository)}/actions/runs/{int(run_id)}/jobs"
+        params = {"filter": "latest", "per_page": 100}
+        return _Jobs.model_validate(self._json(path, params, what=f"jobs of run {run_id}")).jobs
+
+    def job_log(self, repository: str, job_id: int) -> str:
+        """The plain-text log of one job, as GitHub stores it."""
+        path = f"/repos/{check_repository(repository)}/actions/jobs/{int(job_id)}/logs"
+        what = f"log of job {job_id}"
+        response = self._get(path, None, what=what)
+        if response.status_code in _REDIRECTS:
+            location = response.headers.get("location", "")
+            if not location.startswith("https://"):
+                raise GitHubError(f"GitHub {what}: redirected to an address that is not HTTPS")
+            return self._download_text(location, what=what)
+        _check_status(response, what)
+        return _decode(response.content)
+
+    def _get(self, path: str, params: dict[str, str | int] | None, *, what: str) -> httpx2.Response:
+        try:
+            return self._client.get(path, params=params, headers=self._authorization)
+        except httpx2.HTTPError as error:
+            raise GitHubError(f"GitHub {what}: no answer ({type(error).__name__})") from error
+
+    def _json(self, path: str, params: dict[str, str | int] | None = None, *, what: str) -> Any:
+        response = self._get(path, params, what=what)
+        _check_status(response, what)
+        try:
+            return response.json()
+        except ValueError as error:
+            raise GitHubError(f"GitHub {what}: the answer is not JSON") from error
+
+    def _download_text(self, url: str, *, what: str) -> str:
+        """Fetch a redirect target without the token, up to ``MAX_LOG_BYTES``."""
+        chunks: list[bytes] = []
+        size = 0
+        try:
+            with self._client.stream("GET", url) as response:
+                _check_status(response, what)
+                for chunk in response.iter_bytes():
+                    size += len(chunk)
+                    if size > MAX_LOG_BYTES:
+                        raise GitHubError(f"GitHub {what}: larger than {MAX_LOG_BYTES} bytes")
+                    chunks.append(chunk)
+        except httpx2.HTTPError as error:
+            raise GitHubError(f"GitHub {what}: no answer ({type(error).__name__})") from error
+        return _decode(b"".join(chunks))
+
+
+def _check_status(response: httpx2.Response, what: str) -> None:
+    if response.status_code != 200:
+        reason = _STATUS_MESSAGES.get(response.status_code, f"HTTP {response.status_code}")
+        raise GitHubError(f"GitHub {what}: {reason}")
+
+
+def _decode(content: bytes) -> str:
+    return content.decode("utf-8", errors="replace")

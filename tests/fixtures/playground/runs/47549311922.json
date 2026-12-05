@@ -1,0 +1,21 @@
+{
+  "id": 47549311922,
+  "name": "CI",
+  "head_branch": "break/dependency",
+  "head_sha": "9fd3ab12dd0612007572585cfea01dcda52bd4cb",
+  "status": "completed",
+  "conclusion": "failure",
+  "event": "push",
+  "run_attempt": 1,
+  "html_url": "https://github.com/Red1-26/ci-repair-playground/actions/runs/47549311922",
+  "display_title": "feat: write payment reminder texts",
+  "head_commit": {
+    "message": "feat: write payment reminder texts\n\nReminder letters start with an ordinal title (\"2nd reminder\") and the amount still due."
+  },
+  "repository": {
+    "full_name": "Red1-26/ci-repair-playground"
+  },
+  "head_repository": {
+    "full_name": "Red1-26/ci-repair-playground"
+  }
+}

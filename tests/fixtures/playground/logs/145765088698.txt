@@ -1,0 +1,287 @@
+﻿2026-12-05T17:41:38.6073940Z Current runner version: '2.338.2'
+2026-12-05T17:41:38.6101460Z ##[group]Runner Image Provisioner
+2026-12-05T17:41:38.6102521Z Hosted Compute Agent
+2026-12-05T17:41:38.6103228Z Version: 20261111.635
+2026-12-05T17:41:38.6103881Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-05T17:41:38.6104633Z Build Date: 2026-11-11T01:49:01Z
+2026-12-05T17:41:38.6105449Z Worker ID: {51674340-c973-499e-a3fe-ed6b409a18f5}
+2026-12-05T17:41:38.6106169Z Region: westus3
+2026-12-05T17:41:38.6106751Z Cloud: Azure
+2026-12-05T17:41:38.6107301Z ##[endgroup]
+2026-12-05T17:41:38.6108850Z ##[group]Operating System
+2026-12-05T17:41:38.6109652Z Ubuntu
+2026-12-05T17:41:38.6110177Z 26.04.1
+2026-12-05T17:41:38.6110711Z LTS
+2026-12-05T17:41:38.6111235Z ##[endgroup]
+2026-12-05T17:41:38.6111820Z ##[group]Runner Image
+2026-12-05T17:41:38.6112794Z Image: ubuntu-26.04
+2026-12-05T17:41:38.6113405Z Version: 20261129.15.1
+2026-12-05T17:41:38.6114807Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-05T17:41:38.6116499Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-05T17:41:38.6117557Z ##[endgroup]
+2026-12-05T17:41:38.6118691Z ##[group]GITHUB_TOKEN Permissions
+2026-12-05T17:41:38.6121298Z Contents: read
+2026-12-05T17:41:38.6121913Z Metadata: read
+2026-12-05T17:41:38.6122978Z ##[endgroup]
+2026-12-05T17:41:38.6125206Z Secret source: Actions
+2026-12-05T17:41:38.6126117Z Cache mode: write
+2026-12-05T17:41:38.6126924Z Prepare workflow directory
+2026-12-05T17:41:38.6480626Z Prepare all required actions
+2026-12-05T17:41:38.6529321Z Getting action download info
+2026-12-05T17:41:38.9517708Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-05T17:41:39.0468950Z Download action repository 'actions/setup-python@v7' (SHA:6d4fd22b20465ccc0f7354476588e8df7c9ca0e0)
+2026-12-05T17:41:39.2209910Z Complete job name: check
+2026-12-05T17:41:39.3174857Z ##[group]Run actions/checkout@v7
+2026-12-05T17:41:39.3175807Z with:
+2026-12-05T17:41:39.3176262Z   persist-credentials: false
+2026-12-05T17:41:39.3176839Z   repository: Red1-26/ci-repair-playground
+2026-12-05T17:41:39.3181014Z   token: ***
+2026-12-05T17:41:39.3181469Z   ssh-strict: true
+2026-12-05T17:41:39.3181919Z   ssh-user: git
+2026-12-05T17:41:39.3182353Z   clean: true
+2026-12-05T17:41:39.3183084Z   sparse-checkout-cone-mode: true
+2026-12-05T17:41:39.3183629Z   fetch-depth: 1
+2026-12-05T17:41:39.3184067Z   fetch-tags: false
+2026-12-05T17:41:39.3184523Z   show-progress: true
+2026-12-05T17:41:39.3184978Z   lfs: false
+2026-12-05T17:41:39.3185400Z   submodules: false
+2026-12-05T17:41:39.3185865Z   set-safe-directory: true
+2026-12-05T17:41:39.3186386Z   allow-unsafe-pr-checkout: false
+2026-12-05T17:41:39.3187337Z ##[endgroup]
+2026-12-05T17:41:39.5965908Z Syncing repository: Red1-26/ci-repair-playground
+2026-12-05T17:41:39.5969533Z ##[group]Getting Git version info
+2026-12-05T17:41:39.5971562Z Working directory is '/home/runner/work/ci-repair-playground/ci-repair-playground'
+2026-12-05T17:41:39.5973707Z [command]/usr/bin/git version
+2026-12-05T17:41:39.5981418Z git version 2.56.1
+2026-12-05T17:41:39.6009132Z ##[endgroup]
+2026-12-05T17:41:39.6021760Z Temporarily overriding HOME='/home/runner/work/_temp/2c68969f-b09c-4c80-becc-febb6ea026c2' before making global git config changes
+2026-12-05T17:41:39.6024754Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-05T17:41:39.6029238Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ci-repair-playground/ci-repair-playground
+2026-12-05T17:41:39.6104640Z Deleting the contents of '/home/runner/work/ci-repair-playground/ci-repair-playground'
+2026-12-05T17:41:39.6114628Z ##[group]Determining repository object format
+2026-12-05T17:41:39.6116359Z ##[endgroup]
+2026-12-05T17:41:39.6117611Z ##[group]Initializing the repository
+2026-12-05T17:41:39.6121466Z [command]/usr/bin/git init /home/runner/work/ci-repair-playground/ci-repair-playground
+2026-12-05T17:41:39.6241472Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-05T17:41:39.6243847Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-05T17:41:39.6245663Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-05T17:41:39.6247119Z hint: call:
+2026-12-05T17:41:39.6247910Z hint:
+2026-12-05T17:41:39.6248892Z hint: 	git config --global init.defaultBranch <name>
+2026-12-05T17:41:39.6250037Z hint:
+2026-12-05T17:41:39.6251084Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-05T17:41:39.6253136Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-05T17:41:39.6254633Z hint:
+2026-12-05T17:41:39.6255368Z hint: 	git branch -m <name>
+2026-12-05T17:41:39.6256218Z hint:
+2026-12-05T17:41:39.6257369Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-05T17:41:39.6260066Z Initialized empty Git repository in /home/runner/work/ci-repair-playground/ci-repair-playground/.git/
+2026-12-05T17:41:39.6265763Z [command]/usr/bin/git remote add origin https://github.com/Red1-26/ci-repair-playground
+2026-12-05T17:41:39.6330715Z ##[endgroup]
+2026-12-05T17:41:39.6332153Z ##[group]Disabling automatic garbage collection
+2026-12-05T17:41:39.6334911Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-05T17:41:39.6379850Z ##[endgroup]
+2026-12-05T17:41:39.6382076Z ##[group]Setting up auth
+2026-12-05T17:41:39.6383516Z Removing SSH command configuration
+2026-12-05T17:41:39.6387530Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-05T17:41:39.6432252Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-05T17:41:39.7191825Z Removing HTTP extra header
+2026-12-05T17:41:39.7195896Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-05T17:41:39.7238909Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-05T17:41:39.7535908Z Removing includeIf entries pointing to credentials config files
+2026-12-05T17:41:39.7541539Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-05T17:41:39.7581720Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-05T17:41:39.7877069Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-a6cbc0e2-17e4-478c-bb7c-07b3530d58a8.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-05T17:41:39.7923041Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/ci-repair-playground/ci-repair-playground/.git.path /home/runner/work/_temp/git-credentials-a6cbc0e2-17e4-478c-bb7c-07b3530d58a8.config
+2026-12-05T17:41:39.7956818Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/ci-repair-playground/ci-repair-playground/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-a6cbc0e2-17e4-478c-bb7c-07b3530d58a8.config
+2026-12-05T17:41:39.7994310Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-a6cbc0e2-17e4-478c-bb7c-07b3530d58a8.config
+2026-12-05T17:41:39.8028756Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-a6cbc0e2-17e4-478c-bb7c-07b3530d58a8.config
+2026-12-05T17:41:39.8059468Z ##[endgroup]
+2026-12-05T17:41:39.8060377Z ##[group]Fetching the repository
+2026-12-05T17:41:39.8067117Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9fd3ab12dd0612007572585cfea01dcda52bd4cb:refs/remotes/origin/break/dependency
+2026-12-05T17:41:40.1434333Z From https://github.com/Red1-26/ci-repair-playground
+2026-12-05T17:41:40.1435985Z  * [new ref]         9fd3ab12dd0612007572585cfea01dcda52bd4cb -> origin/break/dependency
+2026-12-05T17:41:40.1444917Z [command]/usr/bin/git branch --list --remote origin/break/dependency
+2026-12-05T17:41:40.1476458Z   origin/break/dependency
+2026-12-05T17:41:40.1487275Z [command]/usr/bin/git rev-parse refs/remotes/origin/break/dependency
+2026-12-05T17:41:40.1514933Z 9fd3ab12dd0612007572585cfea01dcda52bd4cb
+2026-12-05T17:41:40.1520631Z ##[endgroup]
+2026-12-05T17:41:40.1522782Z ##[group]Determining the checkout info
+2026-12-05T17:41:40.1525088Z ##[endgroup]
+2026-12-05T17:41:40.1526769Z [command]/usr/bin/git sparse-checkout disable
+2026-12-05T17:41:40.1582626Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-05T17:41:40.1618301Z ##[group]Checking out the ref
+2026-12-05T17:41:40.1621435Z [command]/usr/bin/git checkout --progress --force -B break/dependency refs/remotes/origin/break/dependency
+2026-12-05T17:41:40.1699855Z Switched to a new branch 'break/dependency'
+2026-12-05T17:41:40.1706750Z branch 'break/dependency' set up to track 'origin/break/dependency'.
+2026-12-05T17:41:40.1715063Z ##[endgroup]
+2026-12-05T17:41:40.1766292Z [command]/usr/bin/git log -1 --format=%H
+2026-12-05T17:41:40.1796526Z 9fd3ab12dd0612007572585cfea01dcda52bd4cb
+2026-12-05T17:41:40.1807395Z ##[group]Removing auth
+2026-12-05T17:41:40.1808591Z Removing SSH command configuration
+2026-12-05T17:41:40.1811388Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-05T17:41:40.1847618Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-05T17:41:40.2136511Z Removing HTTP extra header
+2026-12-05T17:41:40.2140218Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-05T17:41:40.2179323Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-05T17:41:40.2465942Z Removing includeIf entries pointing to credentials config files
+2026-12-05T17:41:40.2469822Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-05T17:41:40.2501716Z includeif.gitdir:/home/runner/work/ci-repair-playground/ci-repair-playground/.git.path
+2026-12-05T17:41:40.2506801Z includeif.gitdir:/home/runner/work/ci-repair-playground/ci-repair-playground/.git/worktrees/*.path
+2026-12-05T17:41:40.2510639Z includeif.gitdir:/github/workspace/.git.path
+2026-12-05T17:41:40.2513523Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-05T17:41:40.2519989Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/ci-repair-playground/ci-repair-playground/.git.path
+2026-12-05T17:41:40.2540309Z /home/runner/work/_temp/git-credentials-a6cbc0e2-17e4-478c-bb7c-07b3530d58a8.config
+2026-12-05T17:41:40.2553752Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/ci-repair-playground/ci-repair-playground/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-a6cbc0e2\-17e4\-478c\-bb7c\-07b3530d58a8\.config
+2026-12-05T17:41:40.2591422Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/ci-repair-playground/ci-repair-playground/.git/worktrees/*.path
+2026-12-05T17:41:40.2621700Z /home/runner/work/_temp/git-credentials-a6cbc0e2-17e4-478c-bb7c-07b3530d58a8.config
+2026-12-05T17:41:40.2634630Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/ci-repair-playground/ci-repair-playground/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-a6cbc0e2\-17e4\-478c\-bb7c\-07b3530d58a8\.config
+2026-12-05T17:41:40.2676291Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-05T17:41:40.2704438Z /github/runner_temp/git-credentials-a6cbc0e2-17e4-478c-bb7c-07b3530d58a8.config
+2026-12-05T17:41:40.2714424Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-a6cbc0e2\-17e4\-478c\-bb7c\-07b3530d58a8\.config
+2026-12-05T17:41:40.2749955Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-05T17:41:40.2774210Z /github/runner_temp/git-credentials-a6cbc0e2-17e4-478c-bb7c-07b3530d58a8.config
+2026-12-05T17:41:40.2786745Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-a6cbc0e2\-17e4\-478c\-bb7c\-07b3530d58a8\.config
+2026-12-05T17:41:40.2823131Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-05T17:41:40.3118089Z Removing credentials config '/home/runner/work/_temp/git-credentials-a6cbc0e2-17e4-478c-bb7c-07b3530d58a8.config'
+2026-12-05T17:41:40.3128414Z ##[endgroup]
+2026-12-05T17:41:40.3513649Z ##[group]Run actions/setup-python@v7
+2026-12-05T17:41:40.3514808Z with:
+2026-12-05T17:41:40.3515598Z   python-version: 3.12
+2026-12-05T17:41:40.3597690Z   check-latest: false
+2026-12-05T17:41:40.3607871Z   token: ***
+2026-12-05T17:41:40.3609215Z   mirror: https://raw.githubusercontent.com/actions/python-versions/main
+2026-12-05T17:41:40.3610822Z   update-environment: true
+2026-12-05T17:41:40.3611858Z   allow-prereleases: false
+2026-12-05T17:41:40.3613473Z   freethreaded: false
+2026-12-05T17:41:40.3614417Z ##[endgroup]
+2026-12-05T17:41:40.4870458Z ##[group]Installed versions
+2026-12-05T17:41:40.4972047Z Successfully set up CPython (3.12.16)
+2026-12-05T17:41:40.4974246Z ##[endgroup]
+2026-12-05T17:41:40.5159827Z ##[group]Run python -m pip install -e ".[dev]"
+2026-12-05T17:41:40.5161319Z [36;1mpython -m pip install -e ".[dev]"[0m
+2026-12-05T17:41:40.5211832Z shell: /usr/bin/bash -e {0}
+2026-12-05T17:41:40.5213170Z env:
+2026-12-05T17:41:40.5214192Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:40.5215938Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-05T17:41:40.5217667Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:40.5219206Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:40.5220759Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:40.5222329Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-05T17:41:40.5223763Z ##[endgroup]
+2026-12-05T17:41:41.3004048Z Obtaining file:///home/runner/work/ci-repair-playground/ci-repair-playground
+2026-12-05T17:41:41.3022731Z   Installing build dependencies: started
+2026-12-05T17:41:42.1835294Z   Installing build dependencies: finished with status 'done'
+2026-12-05T17:41:42.1840501Z   Checking if build backend supports build_editable: started
+2026-12-05T17:41:42.2365639Z   Checking if build backend supports build_editable: finished with status 'done'
+2026-12-05T17:41:42.2377477Z   Getting requirements to build editable: started
+2026-12-05T17:41:42.4030339Z   Getting requirements to build editable: finished with status 'done'
+2026-12-05T17:41:42.4043685Z   Installing backend dependencies: started
+2026-12-05T17:41:42.8834602Z   Installing backend dependencies: finished with status 'done'
+2026-12-05T17:41:42.8841377Z   Preparing editable metadata (pyproject.toml): started
+2026-12-05T17:41:43.0882256Z   Preparing editable metadata (pyproject.toml): finished with status 'done'
+2026-12-05T17:41:43.2636685Z Collecting mypy==2.4.1 (from invoicer==0.1.0)
+2026-12-05T17:41:43.2865582Z   Downloading mypy-2.4.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.4 kB)
+2026-12-05T17:41:43.3194692Z Collecting pytest==9.2.0 (from invoicer==0.1.0)
+2026-12-05T17:41:43.3230644Z   Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+2026-12-05T17:41:43.6592849Z Collecting ruff==0.17.6 (from invoicer==0.1.0)
+2026-12-05T17:41:43.6629245Z   Downloading ruff-0.17.6-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (20 kB)
+2026-12-05T17:41:43.6896042Z Collecting typing_extensions>=4.6.0 (from mypy==2.4.1->invoicer==0.1.0)
+2026-12-05T17:41:43.6929453Z   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+2026-12-05T17:41:43.7107547Z Collecting mypy_extensions>=1.0.0 (from mypy==2.4.1->invoicer==0.1.0)
+2026-12-05T17:41:43.7145956Z   Downloading mypy_extensions-1.2.0-py3-none-any.whl.metadata (1.1 kB)
+2026-12-05T17:41:43.7223034Z Collecting pathspec>=1.0.0 (from mypy==2.4.1->invoicer==0.1.0)
+2026-12-05T17:41:43.7240553Z   Using cached pathspec-1.1.1-py3-none-any.whl.metadata (14 kB)
+2026-12-05T17:41:43.8625479Z Collecting librt>=0.16.0 (from mypy==2.4.1->invoicer==0.1.0)
+2026-12-05T17:41:43.8658961Z   Downloading librt-0.17.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (1.3 kB)
+2026-12-05T17:41:43.9258678Z Collecting ast-serialize<1.0.0,>=0.12.1 (from mypy==2.4.1->invoicer==0.1.0)
+2026-12-05T17:41:43.9294629Z   Downloading ast_serialize-0.13.1-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (1.4 kB)
+2026-12-05T17:41:43.9471083Z Collecting iniconfig>=2 (from pytest==9.2.0->invoicer==0.1.0)
+2026-12-05T17:41:43.9506064Z   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+2026-12-05T17:41:43.9611632Z Collecting packaging>=24 (from pytest==9.2.0->invoicer==0.1.0)
+2026-12-05T17:41:43.9624572Z   Using cached packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+2026-12-05T17:41:43.9684645Z Collecting pluggy<2,>=1.6 (from pytest==9.2.0->invoicer==0.1.0)
+2026-12-05T17:41:43.9695901Z   Using cached pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+2026-12-05T17:41:43.9919714Z Collecting pygments>=2.15 (from pytest==9.2.0->invoicer==0.1.0)
+2026-12-05T17:41:43.9957913Z   Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+2026-12-05T17:41:44.0069690Z Downloading mypy-2.4.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (15.6 MB)
+2026-12-05T17:41:44.0597568Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.6/15.6 MB 321.0 MB/s  0:00:00
+2026-12-05T17:41:44.0631653Z Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+2026-12-05T17:41:44.0707313Z Downloading ruff-0.17.6-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (10.6 MB)
+2026-12-05T17:41:44.1128837Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10.6/10.6 MB 282.1 MB/s  0:00:00
+2026-12-05T17:41:44.1147159Z Downloading ast_serialize-0.13.1-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (1.3 MB)
+2026-12-05T17:41:44.1218107Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 226.5 MB/s  0:00:00
+2026-12-05T17:41:44.1231574Z Using cached pluggy-1.7.0-py3-none-any.whl (27 kB)
+2026-12-05T17:41:44.1266628Z Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+2026-12-05T17:41:44.1320646Z Downloading librt-0.17.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (623 kB)
+2026-12-05T17:41:44.1373196Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 623.6/623.6 kB 132.8 MB/s  0:00:00
+2026-12-05T17:41:44.1407582Z Downloading mypy_extensions-1.2.0-py3-none-any.whl (5.1 kB)
+2026-12-05T17:41:44.1436499Z Using cached packaging-26.4-py3-none-any.whl (140 kB)
+2026-12-05T17:41:44.1448344Z Using cached pathspec-1.1.1-py3-none-any.whl (57 kB)
+2026-12-05T17:41:44.1486350Z Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+2026-12-05T17:41:44.1561724Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 216.0 MB/s  0:00:00
+2026-12-05T17:41:44.1593756Z Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-12-05T17:41:44.2193236Z Building wheels for collected packages: invoicer
+2026-12-05T17:41:44.2201369Z   Building editable for invoicer (pyproject.toml): started
+2026-12-05T17:41:44.2570535Z   Building editable for invoicer (pyproject.toml): finished with status 'done'
+2026-12-05T17:41:44.2576771Z   Created wheel for invoicer: filename=invoicer-0.1.0-py3-none-any.whl size=1967 sha256=0e404efc06f8514484c2a54fc7c15b08d390f01bed39bab86617b62b5a7356cb
+2026-12-05T17:41:44.2579340Z   Stored in directory: /tmp/pip-ephem-wheel-cache-42wec_g8/wheels/2c/a8/ed/f08ed647655a9f84d3304fa92c0d30180a8cd02e9636173e36
+2026-12-05T17:41:44.2592884Z Successfully built invoicer
+2026-12-05T17:41:44.2993254Z Installing collected packages: typing_extensions, ruff, pygments, pluggy, pathspec, packaging, mypy_extensions, invoicer, iniconfig, ast-serialize, pytest, librt, mypy
+2026-12-05T17:41:47.3122725Z 
+2026-12-05T17:41:47.3154605Z Successfully installed ast-serialize-0.13.1 iniconfig-2.3.1 invoicer-0.1.0 librt-0.17.0 mypy-2.4.1 mypy_extensions-1.2.0 packaging-26.4 pathspec-1.1.1 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0 ruff-0.17.6 typing_extensions-4.16.0
+2026-12-05T17:41:47.4142714Z ##[group]Run ruff check .
+2026-12-05T17:41:47.4143028Z [36;1mruff check .[0m
+2026-12-05T17:41:47.4177793Z shell: /usr/bin/bash -e {0}
+2026-12-05T17:41:47.4178041Z env:
+2026-12-05T17:41:47.4178304Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4178762Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-05T17:41:47.4179192Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4179588Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4179968Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4180349Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-05T17:41:47.4180667Z ##[endgroup]
+2026-12-05T17:41:47.4307837Z All checks passed!
+2026-12-05T17:41:47.4353866Z ##[group]Run ruff format --check .
+2026-12-05T17:41:47.4354207Z [36;1mruff format --check .[0m
+2026-12-05T17:41:47.4387102Z shell: /usr/bin/bash -e {0}
+2026-12-05T17:41:47.4387355Z env:
+2026-12-05T17:41:47.4387631Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4388076Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-05T17:41:47.4388522Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4388903Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4389279Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4389656Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-05T17:41:47.4389976Z ##[endgroup]
+2026-12-05T17:41:47.4519590Z 10 files already formatted
+2026-12-05T17:41:47.4560104Z ##[group]Run mypy
+2026-12-05T17:41:47.4560374Z [36;1mmypy[0m
+2026-12-05T17:41:47.4594557Z shell: /usr/bin/bash -e {0}
+2026-12-05T17:41:47.4594813Z env:
+2026-12-05T17:41:47.4595084Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4595524Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-05T17:41:47.4595946Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4596324Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4596708Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-05T17:41:47.4597100Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-05T17:41:47.4597421Z ##[endgroup]
+2026-12-05T17:41:49.1781316Z src/invoicer/reminders.py:3: error: Cannot find implementation or library stub for module named "humanize"  [import-not-found]
+2026-12-05T17:41:49.1783293Z src/invoicer/reminders.py:3: note: See https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports
+2026-12-05T17:41:49.6614480Z Found 1 error in 1 file (checked 9 source files)
+2026-12-05T17:41:49.6737650Z ##[error]Process completed with exit code 1.
+2026-12-05T17:41:49.6892012Z Post job cleanup.
+2026-12-05T17:41:49.7843316Z [command]/usr/bin/git version
+2026-12-05T17:41:49.7904242Z git version 2.56.1
+2026-12-05T17:41:49.7946168Z Temporarily overriding HOME='/home/runner/work/_temp/1d361543-73f8-4337-b64c-f5c6d8e8e797' before making global git config changes
+2026-12-05T17:41:49.7947553Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-05T17:41:49.7952976Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ci-repair-playground/ci-repair-playground
+2026-12-05T17:41:49.7997941Z Removing SSH command configuration
+2026-12-05T17:41:49.8005667Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-05T17:41:49.8052288Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-05T17:41:49.8426566Z Removing HTTP extra header
+2026-12-05T17:41:49.8432686Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-05T17:41:49.8492183Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-05T17:41:49.8830277Z Removing includeIf entries pointing to credentials config files
+2026-12-05T17:41:49.8837788Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-05T17:41:49.8881091Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-05T17:41:49.9344811Z Cleaning up orphan processes
