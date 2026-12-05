@@ -1,9 +1,10 @@
-"""A read-only GitHub client: a workflow run, its jobs and their logs (CLAUDE.md, rule 3).
+"""A read-only GitHub client: a workflow run, its jobs, their logs and the repository's code at a
+commit (CLAUDE.md, rule 3).
 
 It only sends GET requests. The token is a fine-grained personal access token limited to read
 access (Actions and Contents). It goes in the Authorization header of requests to the API and
 nowhere else: never in a URL, a log or an error message. GitHub answers a log download with a
-redirect to a storage address, which is fetched without the token.
+redirect to a storage address, which is fetched without the token; so does an archive download.
 
 Everything the API returns about a run (names, branches, commit messages) comes from the analyzed
 repository: it is data, never instructions (CLAUDE.md, rule 2).
@@ -23,6 +24,9 @@ API_VERSION = "2022-11-28"
 USER_AGENT = "ci-repair-agent"
 # A job log is a few hundred kilobytes; anything far bigger is not worth reading whole.
 MAX_LOG_BYTES = 20 * 1024 * 1024
+# A compressed archive of the repository at one commit: Phase 1 repairs small repositories.
+MAX_TARBALL_BYTES = 100 * 1024 * 1024
+_SHA = re.compile(r"[0-9a-f]{40}")
 _REDIRECTS = frozenset({301, 302, 303, 307, 308})
 # owner/name, as GitHub allows them: no path separator, nothing that leaves /repos/{owner}/{name}.
 _REPOSITORY = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
@@ -161,15 +165,27 @@ class GitHubClient:
     def job_log(self, repository: str, job_id: int) -> str:
         """The plain-text log of one job, as GitHub stores it."""
         path = f"/repos/{check_repository(repository)}/actions/jobs/{int(job_id)}/logs"
-        what = f"log of job {job_id}"
+        return _decode(self._redirected(path, what=f"log of job {job_id}", limit=MAX_LOG_BYTES))
+
+    def tarball(self, repository: str, sha: str) -> bytes:
+        """The repository's files at commit ``sha`` (a full SHA), as a gzipped tar archive."""
+        if not _SHA.fullmatch(sha):
+            raise ValueError(f"not a full commit SHA: {sha!r}")
+        path = f"/repos/{check_repository(repository)}/tarball/{sha}"
+        return self._redirected(path, what=f"archive of {sha[:7]}", limit=MAX_TARBALL_BYTES)
+
+    def _redirected(self, path: str, *, what: str, limit: int) -> bytes:
+        """A download the API answers with a redirect, followed without the token."""
         response = self._get(path, None, what=what)
         if response.status_code in _REDIRECTS:
             location = response.headers.get("location", "")
             if not location.startswith("https://"):
                 raise GitHubError(f"GitHub {what}: redirected to an address that is not HTTPS")
-            return self._download_text(location, what=what)
+            return self._download(location, what=what, limit=limit)
         _check_status(response, what)
-        return _decode(response.content)
+        if len(response.content) > limit:
+            raise GitHubError(f"GitHub {what}: larger than {limit} bytes")
+        return response.content
 
     def _get(self, path: str, params: dict[str, str | int] | None, *, what: str) -> httpx2.Response:
         try:
@@ -185,8 +201,8 @@ class GitHubClient:
         except ValueError as error:
             raise GitHubError(f"GitHub {what}: the answer is not JSON") from error
 
-    def _download_text(self, url: str, *, what: str) -> str:
-        """Fetch a redirect target without the token, up to ``MAX_LOG_BYTES``."""
+    def _download(self, url: str, *, what: str, limit: int) -> bytes:
+        """Fetch a redirect target without the token, up to ``limit`` bytes."""
         chunks: list[bytes] = []
         size = 0
         try:
@@ -194,12 +210,12 @@ class GitHubClient:
                 _check_status(response, what)
                 for chunk in response.iter_bytes():
                     size += len(chunk)
-                    if size > MAX_LOG_BYTES:
-                        raise GitHubError(f"GitHub {what}: larger than {MAX_LOG_BYTES} bytes")
+                    if size > limit:
+                        raise GitHubError(f"GitHub {what}: larger than {limit} bytes")
                     chunks.append(chunk)
         except httpx2.HTTPError as error:
             raise GitHubError(f"GitHub {what}: no answer ({type(error).__name__})") from error
-        return _decode(b"".join(chunks))
+        return b"".join(chunks)
 
 
 def _check_status(response: httpx2.Response, what: str) -> None:

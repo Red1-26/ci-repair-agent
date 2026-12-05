@@ -2,8 +2,8 @@
 
 ``tests/fixtures/playground`` holds the five red runs of Red1-26/ci-repair-playground, recorded on
 2026-12-05: the run and its jobs as the API returned them, trimmed to the fields the agent reads,
-and each job's log unchanged. Like api.github.com, the fake answers a log request with a redirect
-to another host, which serves the log.
+and each job's log unchanged. Like api.github.com, the fake answers a log or archive request with a
+redirect to another host, which serves it. Archives are made by the tests (``tarballs.py``).
 """
 
 from __future__ import annotations
@@ -62,6 +62,8 @@ class FakeGitHub:
     jobs: dict[int, dict[str, Any]] = field(default_factory=dict[int, dict[str, Any]])
     #: Status codes to answer instead, by URL path.
     failures: dict[str, int] = field(default_factory=dict[str, int])
+    #: Repository archives, by commit SHA.
+    tarballs: dict[str, bytes] = field(default_factory=dict[str, bytes])
     requests: list[httpx2.Request] = field(default_factory=list[httpx2.Request])
 
     def transport(self) -> httpx2.MockTransport:
@@ -80,6 +82,10 @@ class FakeGitHub:
             return httpx2.Response(404)
         if request.headers.get("authorization") != f"Bearer {TOKEN}":
             return httpx2.Response(401, json={"message": "Bad credentials"})
+        if path.startswith(f"/repos/{REPOSITORY}/tarball/"):
+            sha = path.removeprefix(f"/repos/{REPOSITORY}/tarball/")
+            location = f"https://{LOG_HOST}/archives/{sha}.tar.gz?sig=signed"
+            return httpx2.Response(302, headers={"location": location})
         return self._api(request, path.removeprefix(f"/repos/{REPOSITORY}/actions/"))
 
     def _api(self, request: httpx2.Request, rest: str) -> httpx2.Response:
@@ -105,6 +111,11 @@ class FakeGitHub:
         return httpx2.Response(404, json={"message": "Not Found"})
 
     def _log(self, path: str) -> httpx2.Response:
+        if path.startswith("/archives/"):
+            sha = path.removeprefix("/archives/").removesuffix(".tar.gz")
+            if sha in self.tarballs:
+                return httpx2.Response(200, content=self.tarballs[sha])
+            return httpx2.Response(404)
         name = path.removeprefix("/logs/")
         job_id = name.removesuffix(".txt")
         if job_id.isdigit() and (FIXTURES / "logs" / name).exists():
