@@ -20,3 +20,6 @@ build/
 .DS_Store
 Thumbs.db
 .idea/
+
+# The spending ledger (src/ci_agent/spend.py)
+var/
