@@ -6,7 +6,7 @@ opens with a ``##[group]Run <command>`` line, and a failed step ends with
 clock than the log's, so the failed step is found in the text itself: it is the last ``Run`` group
 before the first ``##[error]`` line.
 
-A log is untrusted input (CLAUDE.md). Everything that could act on a terminal (ANSI escape
+A log is untrusted input (project rules). Everything that could act on a terminal (ANSI escape
 sequences and the other control characters) is removed before the text is shown or sent anywhere,
 and an excerpt keeps the beginning and the end of a long output, cut at line boundaries.
 """

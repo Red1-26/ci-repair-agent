@@ -1,4 +1,4 @@
-"""The analyzed repository's files at one commit, in a temporary directory (CLAUDE.md, rule 4).
+"""The analyzed repository's files at one commit, in a temporary directory (project rule 4).
 
 The files come from GitHub's archive of the commit, not from ``git clone``: no git configuration or
 hook of the repository comes with them. The archive is untrusted input, so it is not handed to

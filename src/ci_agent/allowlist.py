@@ -1,4 +1,4 @@
-"""The allowlist: the only commands that run on the analyzed repository's code (CLAUDE.md, rule 4).
+"""The allowlist: the only commands that run on the analyzed repository's code (project rule 4).
 
 Each command has a name, a fixed argument list and a time limit. Claude names a command and the
 sandbox runs its argument list as it is here, in a disposable container (ADR-0002): Claude never

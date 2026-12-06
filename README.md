@@ -10,7 +10,7 @@ containers and refuses one that hides the failure
 ([ADR-0003](docs/decisions/0003-verify-a-fix-in-a-fresh-container.md)), then writes a JSON and a
 Markdown report: the diff, a short explanation, the cost, the duration and the steps. It never
 writes to GitHub. The rules it is built under (pull requests only on its owner's repositories,
-read-only analysis, allowlisted commands, no secrets in its output) are in [CLAUDE.md](CLAUDE.md).
+read-only analysis, allowlisted commands, no secrets in its output) are in [docs/project-rules.md](docs/project-rules.md).
 
 ## Run it
 Prerequisites: [uv](https://docs.astral.sh/uv/) and `make`; [Docker](https://docs.docker.com/get-started/get-docker/)

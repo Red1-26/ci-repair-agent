@@ -6,7 +6,7 @@
 ## Context
 ADR-0001 leaves one question open: an allowlisted command such as `pytest` runs the analyzed
 repository's code. The temporary directory limits where that code runs, not what it does, and the
-code is untrusted input (CLAUDE.md). It must not reach the agent's keys, the network or the machine
+code is untrusted input (project rules). It must not reach the agent's keys, the network or the machine
 that runs the agent.
 
 ## Decision
