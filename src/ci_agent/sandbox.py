@@ -47,9 +47,11 @@ _COMMAND_ENV = {
     "PYTHONUNBUFFERED": "1",
     "NO_COLOR": "1",
     "TERM": "dumb",
-    # The tools' caches go to /tmp, which dies with the container: /work is read-only.
+    # The tools' caches and data files go to /tmp, which dies with the container: /work is
+    # read-only. COVERAGE_FILE is where pytest-cov writes its data when a check asks for it.
     "RUFF_CACHE_DIR": "/tmp/ruff-cache",
     "MYPY_CACHE_DIR": "/tmp/mypy-cache",
+    "COVERAGE_FILE": "/tmp/.coverage",
     "PYTEST_ADDOPTS": "-p no:cacheprovider",
 }
 
