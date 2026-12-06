@@ -34,5 +34,12 @@ from `data/prices.toml` and added to `var/spend.json`. A repair stops at 30 step
 minutes of loop, and no call starts once the total budget (`CI_AGENT_BUDGET_USD`: $10 in
 `.env.example`, $20 when unset) is used up.
 
+## Benchmark
+Work in progress ([ADR-0004](docs/decisions/0004-benchmark-on-real-ci-failures.md)): real CI
+failures of public Python repositories, each with the fix a human made, kept as references only.
+`ci-agent bench prepare` checks each case against GitHub, builds its image with the dependencies of
+its failing commit, then checks offline that the failure reproduces and that the human fix passes
+the verification. The archives and what happened to each case stay in `var/bench/`.
+
 ## License
 [MIT](LICENSE)

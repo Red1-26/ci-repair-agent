@@ -23,5 +23,5 @@ CLAUDE.local.md
 Thumbs.db
 .idea/
 
-# The spending ledger (src/ci_agent/spend.py)
+# What runs leave on this machine: the spending ledger, the reports, the benchmark's archives
 var/
