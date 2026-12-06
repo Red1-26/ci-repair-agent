@@ -26,6 +26,8 @@ CHECK_CONFIG_FILES = frozenset(
         ".ruff.toml",
         "mypy.ini",
         ".mypy.ini",
+        "pyrightconfig.json",
+        ".flake8",
         "pytest.ini",
         ".pytest.ini",
         "setup.cfg",
@@ -46,11 +48,22 @@ SHADOWED_MODULES = frozenset(
         "mypyc",
         "mypy_extensions",
         "ruff",
+        "pyright",
+        "basedpyright",
+        "nodejs_wheel",
+        "black",
+        "flake8",
+        "pyflakes",
+        "pycodestyle",
+        "mccabe",
         "sitecustomize",
         "usercustomize",
     }
 )
-CHECK_TOOLS = ("ruff", "mypy", "pytest")
+#: The checks' tools configured in a table of pyproject.toml: any change to it is refused.
+CONFIGURED_TOOLS = ("ruff", "mypy", "pyright", "basedpyright", "black", "flake8")
+#: The checks' tools whose requirements must not change.
+CHECK_TOOLS = (*CONFIGURED_TOOLS, "pytest")
 _TEST_DIRECTORIES = frozenset({"tests", "test"})
 
 _TEST_DEFINITION = re.compile(r"^\s*(?:async\s+)?def\s+test|^\s*class\s+Test")
@@ -60,8 +73,8 @@ _SKIP = re.compile(
     r"|\bunittest\.(?:skip|expectedFailure)|@skip\w*\b|@expectedFailure\b"
 )
 _SILENCER = re.compile(
-    r"#\s*noqa\b|#\s*ruff\s*:\s*noqa|#\s*type\s*:\s*ignore|#\s*pyright\s*:|#\s*mypy\s*:"
-    r"|\bno_type_check\b",
+    r"#\s*noqa\b|#\s*ruff\s*:\s*noqa|#\s*type\s*:\s*ignore|#\s*(?:based)?pyright\s*:"
+    r"|#\s*mypy\s*:|#\s*fmt\s*:\s*(?:off|skip)\b|\bno_type_check\b",
     re.IGNORECASE,
 )
 #: Options pytest's ``addopts`` may gain: they change what is shown, not what runs.
@@ -155,7 +168,7 @@ def _pyproject_findings(before: str | None, after: str | None) -> list[str]:
     if new is None:
         return ["makes pyproject.toml unreadable"] if after is not None else []
     findings: list[str] = []
-    for tool in ("ruff", "mypy"):
+    for tool in CONFIGURED_TOOLS:
         if _table(old, "tool", tool) != _table(new, "tool", tool):
             findings.append(f"changes the configuration of {tool} in pyproject.toml")
     for keys in (("tool", "pytest", "ini_options"), ("tool", "pytest")):

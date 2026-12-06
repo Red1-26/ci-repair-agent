@@ -188,7 +188,16 @@ def test_skipping_a_test_is_refused(line: str) -> None:
 
 @pytest.mark.parametrize(
     "comment",
-    ["# noqa: F401", "# noqa", "# type: ignore[union-attr]", "# pyright: ignore", "#type:ignore"],
+    [
+        "# noqa: F401",
+        "# noqa",
+        "# type: ignore[union-attr]",
+        "# pyright: ignore",
+        "# basedpyright: ignore[reportAny]",
+        "# fmt: skip",
+        "# fmt: off",
+        "#type:ignore",
+    ],
 )
 def test_silencing_a_check_is_refused(comment: str) -> None:
     line = "    return Line(product.name, product.unit_price, quantity)"
@@ -276,6 +285,26 @@ def test_relaxing_a_check_in_pyproject_is_refused(change: tuple[str, str], findi
     assert findings({}, (PYPROJECT, edit(PYPROJECT, *change))) == [finding]
 
 
+@pytest.mark.parametrize("tool", ["pyright", "basedpyright", "black", "flake8"])
+def test_relaxing_another_check_in_pyproject_is_refused(tool: str) -> None:
+    configured = PYPROJECT + f'\n[tool.{tool}]\nmode = "strict"\n'
+    relaxed = edit(configured, '"strict"', '"basic"')
+    added = PYPROJECT + f'\n[tool.{tool}]\nexclude = ["src"]\n'
+    finding = f"changes the configuration of {tool} in pyproject.toml"
+    assert findings({}, (configured, relaxed)) == [finding]
+    assert findings({}, (PYPROJECT, added)) == [finding]
+
+
+def test_pinning_another_pyright_is_refused() -> None:
+    pinned = edit(
+        PYPROJECT, '    "ruff==0.17.6",\n', '    "ruff==0.17.6",\n    "pyright==1.1.400",\n'
+    )
+    assert findings({}, (PYPROJECT, pinned)) == [
+        "changes the requirements of the checks' tools: mypy==2.4.1, pytest==9.2.0, "
+        "ruff==0.17.6 became mypy==2.4.1, pyright==1.1.400, pytest==9.2.0, ruff==0.17.6"
+    ]
+
+
 def test_harmless_pytest_options_are_allowed() -> None:
     changed = edit(PYPROJECT, 'addopts = "-ra"', 'addopts = "-ra -q --strict-markers --tb=short"')
     assert findings({}, (PYPROJECT, changed)) == []
@@ -304,7 +333,15 @@ def test_an_unreadable_pyproject_is_refused() -> None:
 
 @pytest.mark.parametrize(
     "path",
-    ["conftest.py", "tests/conftest.py", "src/invoicer/ruff.toml", "mypy.ini", "setup.cfg"],
+    [
+        "conftest.py",
+        "tests/conftest.py",
+        "src/invoicer/ruff.toml",
+        "mypy.ini",
+        "pyrightconfig.json",
+        ".flake8",
+        "setup.cfg",
+    ],
 )
 def test_changing_a_file_that_configures_the_checks_is_refused(path: str) -> None:
     assert findings({path: (None, "x = 1\n")}) == [f"changes {path}, which configures the checks"]
@@ -324,6 +361,10 @@ def test_a_configuration_below_the_root_is_refused() -> None:
         ("mypy.py", "mypy"),
         ("src/sitecustomize.py", "sitecustomize"),
         ("ruff/__main__.py", "ruff"),
+        ("pyright/__init__.py", "pyright"),
+        ("src/basedpyright.py", "basedpyright"),
+        ("black/__init__.py", "black"),
+        ("src/pyflakes/checker.py", "pyflakes"),
     ],
 )
 def test_a_file_that_would_stand_in_for_a_tool_is_refused(path: str, module: str) -> None:
