@@ -79,7 +79,7 @@ These rules are never relaxed. A change that would break one waits for the owner
   `pricing.py`: the cost of each call; `spend.py`: the total budget and each repair's limits;
   `agent.py`: the loop of ADR-0001 on the Messages API; `masking.py` and `verify.py`: the
   verification of a fix, ADR-0003; `repair.py`: one repair, from a failed run to its report;
-  `report.py`: the report, in JSON and Markdown)
+  `report.py`: the report, in JSON and Markdown; `bench/cases.py`: the benchmark's cases, ADR-0004)
 - `prompts/` — `system.md`, the agent's system prompt
 - `data/prices.toml` — model prices, each with its source and the day it was checked
 - `tests/` — pytest; `network_guard.py` keeps every test off the network; `fake_github.py` serves the
