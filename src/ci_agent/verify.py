@@ -2,8 +2,12 @@
 
 The loop's diff is applied to the repository as the failed commit left it, extracted again from its
 archive; the dependencies are installed again from the patched ``pyproject.toml``; then the command
-that failed and every check run, each in a new container. A diff that hides the failure is refused
-before anything runs (``masking.py``), and so is a fix after which fewer tests pass than before.
+that failed and every check of the allowlist run, each in a new container. A diff that hides the
+failure is refused before anything runs (``masking.py``), and so is a fix after which fewer tests
+pass than before.
+
+A benchmark case's image holds its dependencies already (ADR-0004): nothing is installed then, and
+a diff that changes the dependencies is refused before anything runs, as the image cannot follow it.
 """
 
 from __future__ import annotations
@@ -11,14 +15,15 @@ from __future__ import annotations
 import re
 import time
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
-from ci_agent.allowlist import CHECKS, AllowedCommand, allowed
+from ci_agent.allowlist import DEFAULT_ALLOWLIST, TEST, AllowedCommand, Allowlist
 from ci_agent.checkout import CheckoutError, extract_tarball, temporary_directory
 from ci_agent.masking import find_masking
 from ci_agent.patch import PatchError, parse_patch
-from ci_agent.requirements import RequirementsError, read_requirements
+from ci_agent.requirements import RequirementsError, dependency_changes, read_requirements
 from ci_agent.sandbox import (
     IMAGE,
     CommandResult,
@@ -113,12 +118,20 @@ def verify_fix(
     baseline: PytestCounts | None,
     *,
     docker: Docker,
+    allowlist: Allowlist = DEFAULT_ALLOWLIST,
     image: str = IMAGE,
+    prebuilt: bool = False,
     limits: Limits | None = None,
     clock: Callable[[], float] = time.monotonic,
 ) -> Verification:
     """Verify ``diff``, the loop's change, against the repository's ``archive`` at the failed
-    commit; ``baseline`` is the test run on that commit before the loop, if it was read."""
+    commit; ``baseline`` is the test run on that commit before the loop, if it was read.
+
+    ``failing`` runs first, then the allowlist's other checks; the tests are counted when one of
+    them is the ``test`` command. With ``prebuilt``, ``image`` holds the dependencies already.
+    """
+    if allowlist.commands.count(failing) != 1:
+        raise ValueError(f"{failing.name!r} is not a command of the allowlist")
     started = clock()
 
     def verdict(
@@ -152,19 +165,29 @@ def verify_fix(
         findings = find_masking(file_patches, before, after)
         if findings:
             return verdict([f"it hides the failure: it {finding}" for finding in findings], [])
-        try:
-            requirements = read_requirements(after) if after is not None else ()
-        except RequirementsError as error:
-            return verdict([f"its dependencies cannot be installed: {error}"], [])
+        requirements: tuple[str, ...] = ()
+        if prebuilt:
+            paths = [p for f in file_patches for p in (f.old_path, f.new_path) if p is not None]
+            changes = dependency_changes(paths, before, after)
+            if changes:
+                reason = "it changes the dependencies, which the image fixes: it"
+                return verdict([f"{reason} {change}" for change in changes], [])
+        else:
+            try:
+                requirements = read_requirements(after) if after is not None else ()
+            except RequirementsError as error:
+                return verdict([f"its dependencies cannot be installed: {error}"], [])
         results: list[CommandResult] = []
-        names = [failing.name, *(name for name in CHECKS if name != failing.name)]
+        checks = [allowlist[name] for name in allowlist.checks if name != failing.name]
         try:
-            with dependency_volume(
-                requirements, docker=docker, image=image, limits=limits
+            with (
+                nullcontext(None)
+                if prebuilt
+                else dependency_volume(requirements, docker=docker, image=image, limits=limits)
             ) as volume:
                 sandbox = Sandbox(root, volume, docker=docker, image=image, limits=limits)
-                for name in names:
-                    results.append(sandbox.run(allowed(name)))
+                for command in (failing, *checks):
+                    results.append(sandbox.run(command))
         except SandboxError as error:
             return verdict([f"the verification could not run: {error}"], results)
     reasons = [
@@ -172,14 +195,18 @@ def verify_fix(
         for result in results
         if not result.passed
     ]
-    test_run = next(result for result in results if result.name == "test")
-    tests = pytest_counts(test_run.output)
-    if tests is None:
-        reasons.append("the test run's summary line cannot be read, so its tests cannot be counted")
-    elif baseline is not None and tests.passed < baseline.passed:
-        reasons.append(
-            f"fewer tests pass than before the fix: {tests.passed}, against {baseline.passed}"
-        )
+    tests: PytestCounts | None = None
+    test_run = next((result for result in results if result.name == TEST), None)
+    if test_run is not None:
+        tests = pytest_counts(test_run.output)
+        if tests is None:
+            reasons.append(
+                "the test run's summary line cannot be read, so its tests cannot be counted"
+            )
+        elif baseline is not None and tests.passed < baseline.passed:
+            reasons.append(
+                f"fewer tests pass than before the fix: {tests.passed}, against {baseline.passed}"
+            )
     return verdict(reasons, results, tests)
 
 

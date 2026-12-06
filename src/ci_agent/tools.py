@@ -5,8 +5,8 @@
 - ``apply_patch`` applies a unified diff to the checkout, all of it or nothing.
 
 Every input is validated: a path leads nowhere outside the checkout, a command is a name from the
-allowlist. Every output is capped before it goes back to Claude. What the tools return comes from
-the analyzed repository and is data, never instructions (project rules, rule 2).
+workspace's allowlist. Every output is capped before it goes back to Claude. What the tools return
+comes from the analyzed repository and is data, never instructions (project rules, rule 2).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from ci_agent.allowlist import ALLOWLIST, allowed
+from ci_agent.allowlist import DEFAULT_ALLOWLIST, Allowlist
 from ci_agent.ci_log import clean_line, excerpt
 from ci_agent.patch import FilePatch, PatchError, apply_hunks, check_path, parse_patch, unified_diff
 from ci_agent.sandbox import CommandResult, Sandbox, SandboxError
@@ -84,9 +84,12 @@ _INPUTS: dict[str, type[_Input]] = {
 }
 
 
-def tool_definitions() -> list[dict[str, Any]]:
-    """The tools as the Messages API takes them."""
-    commands = "; ".join(f"{c.name}: `{c.display}`, {c.description}" for c in ALLOWLIST.values())
+def tool_definitions(allowlist: Allowlist = DEFAULT_ALLOWLIST) -> list[dict[str, Any]]:
+    """The tools as the Messages API takes them, ``run_command`` naming the allowlist's commands."""
+    commands = "; ".join(
+        f"{c.name}: `{c.display}`" + (f", {c.description}" if c.description else "")
+        for c in allowlist
+    )
     path = {"type": "string", "description": "A path relative to the repository's root."}
     return [
         {
@@ -153,7 +156,7 @@ def tool_definitions() -> list[dict[str, Any]]:
             ),
             "input_schema": {
                 "type": "object",
-                "properties": {"name": {"type": "string", "enum": list(ALLOWLIST)}},
+                "properties": {"name": {"type": "string", "enum": list(allowlist.names)}},
                 "required": ["name"],
                 "additionalProperties": False,
             },
@@ -178,14 +181,25 @@ def tool_definitions() -> list[dict[str, Any]]:
 
 
 class Workspace:
-    """One checkout, the sandbox that runs commands on it, and the changes made to it."""
+    """One checkout, the sandbox that runs commands on it, the commands it may run, and the changes
+    made to it."""
 
-    def __init__(self, root: Path, sandbox: Sandbox | None = None) -> None:
+    def __init__(
+        self,
+        root: Path,
+        sandbox: Sandbox | None = None,
+        allowlist: Allowlist = DEFAULT_ALLOWLIST,
+    ) -> None:
         self.root = root.resolve()
         self._sandbox = sandbox
+        self.allowlist = allowlist
         #: The original content of each file a patch touched: None if it did not exist.
         self._originals: dict[str, str | None] = {}
         self.command_results: list[CommandResult] = []
+
+    def tool_definitions(self) -> list[dict[str, Any]]:
+        """The tools of this workspace, as the Messages API takes them."""
+        return tool_definitions(self.allowlist)
 
     def call(self, name: str, arguments: object) -> ToolResult:
         """Run the tool ``name`` with Claude's ``arguments``; any refusal is an error result."""
@@ -210,7 +224,8 @@ class Workspace:
         match data:
             case RunCommandInput():
                 result = self.command_results[-1]
-                return f"{result.command}: {command_status(result, allowed(data.name).timeout_s)}"
+                timeout_s = self.allowlist[data.name].timeout_s
+                return f"{result.command}: {command_status(result, timeout_s)}"
             case ApplyPatchInput():
                 return "; ".join(content.split("\n")[1:])  # the files, after "applied:"
             case _:
@@ -340,7 +355,7 @@ class Workspace:
 
     def run_command(self, name: str) -> str:
         try:
-            command = allowed(name)
+            command = self.allowlist[name]
         except KeyError as error:
             raise ToolError(str(error.args[0])) from None
         if self._sandbox is None:

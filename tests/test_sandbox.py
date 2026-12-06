@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ci_agent.allowlist import ALLOWLIST, AllowedCommand
+from ci_agent.allowlist import DEFAULT_ALLOWLIST, AllowedCommand
 from ci_agent.sandbox import (
     IMAGE,
     VENV,
@@ -56,7 +56,7 @@ def checkout(tmp_path: Path) -> Path:
 def test_a_command_runs_in_a_container_of_its_own(checkout: Path) -> None:
     docker = FakeDocker(answer=lambda call: done(1, "F401 unused import\n", 1.5))
     sandbox = Sandbox(checkout, "ci-agent-deps-x", docker=docker)
-    result = sandbox.run(ALLOWLIST["lint"])
+    result = sandbox.run(DEFAULT_ALLOWLIST["lint"])
     assert (result.name, result.command, result.exit_code) == ("lint", "ruff check .", 1)
     assert result.output == "F401 unused import\n"
     assert (result.passed, result.timed_out, result.duration_s) == (False, False, 1.5)
@@ -70,7 +70,9 @@ def test_a_command_runs_in_a_container_of_its_own(checkout: Path) -> None:
 def test_the_container_options_are_those_of_adr_0002(checkout: Path) -> None:
     docker = FakeDocker()
     limits = Limits(cpus=1.5, memory_mb=1024, pids=128, tmp_mb=256)
-    Sandbox(checkout, "ci-agent-deps-x", docker=docker, limits=limits).run(ALLOWLIST["test"])
+    Sandbox(checkout, "ci-agent-deps-x", docker=docker, limits=limits).run(
+        DEFAULT_ALLOWLIST["test"]
+    )
     [call] = docker.calls
     assert has_options(call, ADR_0002_OPTIONS)
     assert call.option("--network") == "none"
@@ -85,9 +87,24 @@ def test_the_container_options_are_those_of_adr_0002(checkout: Path) -> None:
     assert call.option("--workdir") == WORK
 
 
+def test_an_image_that_holds_the_dependencies_gets_no_volume(checkout: Path) -> None:
+    docker = FakeDocker()
+    sandbox = Sandbox(checkout, None, docker=docker, image="ci-agent-case:0123abcd")
+    sandbox.run(DEFAULT_ALLOWLIST["test"])
+    [call] = docker.calls
+    assert has_options(call, ADR_0002_OPTIONS)
+    assert call.option("--network") == "none"
+    assert call.options("--mount") == [
+        f"type=bind,source={checkout.resolve()},target={WORK},readonly"
+    ]
+    assert "ci-agent-case:0123abcd" in call.args
+    environment = dict(entry.split("=", 1) for entry in call.options("--env"))
+    assert environment["PATH"].startswith(f"{VENV}/bin:")
+
+
 def test_the_command_is_its_argument_list_without_a_shell(checkout: Path) -> None:
     docker = FakeDocker()
-    Sandbox(checkout, "v", docker=docker).run(ALLOWLIST["format"])
+    Sandbox(checkout, "v", docker=docker).run(DEFAULT_ALLOWLIST["format"])
     [call] = docker.calls
     assert call.entrypoint == "ruff"
     image_at = call.args.index(IMAGE)
@@ -100,7 +117,7 @@ def test_the_environment_is_fixed_and_never_taken_from_the_host(
 ) -> None:
     monkeypatch.setenv("CI_AGENT_GITHUB_TOKEN", "github_pat_host_secret")
     docker = FakeDocker()
-    Sandbox(checkout, "v", docker=docker).run(ALLOWLIST["typecheck"])
+    Sandbox(checkout, "v", docker=docker).run(DEFAULT_ALLOWLIST["typecheck"])
     [call] = docker.calls
     environment = dict(entry.split("=", 1) for entry in call.options("--env"))
     assert set(environment) == {
@@ -128,13 +145,13 @@ def test_the_environment_is_fixed_and_never_taken_from_the_host(
 
 def test_a_flat_project_is_found_at_the_checkout_root(tmp_path: Path) -> None:
     docker = FakeDocker()
-    Sandbox(tmp_path, "v", docker=docker).run(ALLOWLIST["test"])
+    Sandbox(tmp_path, "v", docker=docker).run(DEFAULT_ALLOWLIST["test"])
     assert f"PYTHONPATH={WORK}" in docker.calls[0].options("--env")
 
 
 def test_a_command_past_its_time_limit_has_no_exit_code(checkout: Path) -> None:
     docker = FakeDocker(answer=lambda call: done(None, "started\n", 300.2))
-    result = Sandbox(checkout, "v", docker=docker).run(ALLOWLIST["test"])
+    result = Sandbox(checkout, "v", docker=docker).run(DEFAULT_ALLOWLIST["test"])
     assert result.timed_out
     assert not result.passed
 
@@ -142,7 +159,7 @@ def test_a_command_past_its_time_limit_has_no_exit_code(checkout: Path) -> None:
 def test_a_docker_failure_is_not_a_command_result(checkout: Path) -> None:
     docker = FakeDocker(answer=lambda call: done(125, "Unable to find image locally"))
     with pytest.raises(SandboxError, match=r"docker could not start 'lint'.*Unable to find image"):
-        Sandbox(checkout, "v", docker=docker).run(ALLOWLIST["lint"])
+        Sandbox(checkout, "v", docker=docker).run(DEFAULT_ALLOWLIST["lint"])
 
 
 def test_the_checkout_must_be_a_directory(tmp_path: Path) -> None:

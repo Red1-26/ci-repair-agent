@@ -20,7 +20,7 @@ from pathlib import Path
 import anthropic
 
 from ci_agent.agent import Agent, AgentConfig, AgentRun, Prompt, task_message
-from ci_agent.allowlist import allowed, command_for_ci
+from ci_agent.allowlist import DEFAULT_ALLOWLIST, TEST
 from ci_agent.checkout import CheckoutError, extract_tarball, temporary_directory
 from ci_agent.failure import read_failure
 from ci_agent.github import GitHubClient
@@ -63,7 +63,7 @@ def repair(
     started, started_at = clock(), datetime.now(UTC)
     logger.info("reading run %d of %s", run_id, repository)
     failure = read_failure(github, repository, run_id)
-    command = command_for_ci(failure.command)
+    command = DEFAULT_ALLOWLIST.command_for_ci(failure.command)
 
     def report(
         verdict: Verdict,
@@ -176,7 +176,7 @@ def _requirements(pyproject: Path) -> tuple[str, ...]:
 
 def _baseline(sandbox: Sandbox, reproduction: CommandResult) -> PytestCounts | None:
     """The tests as the failed commit leaves them: the test run the verification compares to."""
-    run = reproduction if reproduction.name == "test" else sandbox.run(allowed("test"))
+    run = reproduction if reproduction.name == TEST else sandbox.run(DEFAULT_ALLOWLIST[TEST])
     counts = pytest_counts(run.output)
     logger.info("tests before the fix: %s", counts if counts is not None else "unreadable")
     return counts

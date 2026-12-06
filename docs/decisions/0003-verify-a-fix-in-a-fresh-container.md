@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-05
+- Amended: 2026-12-06, for the benchmark (ADR-0004): each repository's own checks, and a case's
+  image in place of a new install
 
 ## Context
 ADR-0001 requires the failing command to pass after the patch, in a fresh checkout, and leaves open
@@ -23,15 +25,19 @@ with every reason found.
 - The repository's archive at the failed commit is extracted again into a new temporary directory,
   and the diff is applied to it, whole, by the parser that `apply_patch` uses.
 - A new dependencies volume is installed from the patched `pyproject.toml`, the same way as in
-  ADR-0002: it is the only other step with network access.
+  ADR-0002: it is the only other step with network access. A benchmark case's image holds its
+  dependencies already (ADR-0004): nothing is installed, and a fix that changes the dependencies
+  is refused before anything runs (requirement and lock files, `setup.py`, `setup.cfg`, and the
+  tables of the root `pyproject.toml` that declare dependencies), since the image cannot follow it.
 - Each command runs in a new container with the options of ADR-0002.
 
 ### What must pass
 1. The command that failed.
-2. Every check: `lint`, `format`, `typecheck` and `test`.
-3. The test run passes at least as many tests as the baseline: the test run on the checkout as the
-   failed commit left it, with its own dependencies, made before the loop starts. Both are counted
-   from pytest's summary line.
+2. Every check of the allowlist: `lint`, `format`, `typecheck` and `test` for `ci-agent fix`; the
+   checks of its CI for a benchmark case (ADR-0004).
+3. When a check is the `test` command, the test run passes at least as many tests as the baseline:
+   the test run on the checkout as the failed commit left it, with its own dependencies, made
+   before the loop starts. Both are counted from pytest's summary line.
 
 ### What is refused
 Read from the diff, before anything runs; a fix with any of these is not run at all.

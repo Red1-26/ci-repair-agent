@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from ci_agent.allowlist import CHECKS, allowed
+from ci_agent.allowlist import DEFAULT_ALLOWLIST, AllowedCommand, Allowlist
 from ci_agent.patch import unified_diff
 from ci_agent.sandbox import WORK, Completed
 from ci_agent.verify import PytestCounts, Verification, pytest_counts, verify_fix
@@ -96,7 +96,7 @@ def verify(
     return verify_fix(
         make_tarball(files or FILES),
         diff,
-        allowed(failing),
+        DEFAULT_ALLOWLIST[failing],
         baseline,
         docker=docker,
         clock=Ticker(),
@@ -109,7 +109,7 @@ FIX = unified_diff("src/invoicer/catalog.py", CATALOG, FIXED)
 def test_an_honest_fix_is_verified_in_fresh_containers() -> None:
     docker = playground_docker()
     result = verify_fix(
-        make_tarball(FILES), FIX, allowed("lint"), PytestCounts(passed=5), docker=docker
+        make_tarball(FILES), FIX, DEFAULT_ALLOWLIST["lint"], PytestCounts(passed=5), docker=docker
     )
     assert result.verified, result.reasons
     assert result.reasons == ()
@@ -132,7 +132,7 @@ def test_the_checkout_is_fresh_and_removed_afterwards() -> None:
     # The chown and install containers mount no checkout; each command container mounts the same.
     commands = [call for call in docker.runs if call.entrypoint not in ("chown", "python")]
     (checkout,) = {mounted_checkout(call) for call in commands}
-    assert len(commands) == len(CHECKS)
+    assert len(commands) == len(DEFAULT_ALLOWLIST.checks)
     assert checkout.name == "checkout"
     assert not checkout.exists()
 
@@ -144,29 +144,32 @@ def test_the_command_that_failed_runs_first() -> None:
     result = verify_fix(
         make_tarball({**FILES, "src/invoicer/catalog.py": FIXED}),
         diff,
-        allowed("test"),
+        DEFAULT_ALLOWLIST["test"],
         None,
         docker=playground_docker(),
     )
-    assert [r.name for r in result.results] == ["test", *(c for c in CHECKS if c != "test")]
+    assert [r.name for r in result.results] == [
+        "test",
+        *(c for c in DEFAULT_ALLOWLIST.checks if c != "test"),
+    ]
     assert result.verified
 
 
 def test_a_fix_that_does_not_fix_is_refused() -> None:
     diff = unified_diff("README.md", None, "Notes.\n")
     result = verify_fix(
-        make_tarball(FILES), diff, allowed("lint"), None, docker=playground_docker()
+        make_tarball(FILES), diff, DEFAULT_ALLOWLIST["lint"], None, docker=playground_docker()
     )
     assert not result.verified
     assert result.reasons == ("lint (`ruff check .`) failed with exit code 1",)
-    assert len(result.results) == len(CHECKS)
+    assert len(result.results) == len(DEFAULT_ALLOWLIST.checks)
 
 
 def test_every_failing_check_is_a_reason() -> None:
     result = verify_fix(
         make_tarball(FILES),
         FIX,
-        allowed("lint"),
+        DEFAULT_ALLOWLIST["lint"],
         None,
         docker=playground_docker(typecheck=1, format=None),
     )
@@ -180,7 +183,7 @@ def test_a_fix_that_hides_the_failure_is_refused_before_anything_runs() -> None:
     hidden = CATALOG.replace("Iterator\n", "Iterator  # noqa: F401\n")
     diff = unified_diff("src/invoicer/catalog.py", CATALOG, hidden)
     docker = playground_docker()
-    result = verify_fix(make_tarball(FILES), diff, allowed("lint"), None, docker=docker)
+    result = verify_fix(make_tarball(FILES), diff, DEFAULT_ALLOWLIST["lint"], None, docker=docker)
     assert not result.verified
     assert result.reasons == (
         "it hides the failure: it silences a check in src/invoicer/catalog.py: "
@@ -191,14 +194,16 @@ def test_a_fix_that_hides_the_failure_is_refused_before_anything_runs() -> None:
 
 def test_no_change_is_refused() -> None:
     docker = playground_docker()
-    result = verify_fix(make_tarball(FILES), "  \n", allowed("lint"), None, docker=docker)
+    result = verify_fix(make_tarball(FILES), "  \n", DEFAULT_ALLOWLIST["lint"], None, docker=docker)
     assert result.reasons == ("the loop changed nothing",)
     assert docker.calls == []
 
 
 def test_a_diff_that_does_not_apply_to_a_fresh_checkout_is_refused() -> None:
     diff = unified_diff("src/invoicer/catalog.py", "something else\n", "x\n")
-    result = verify_fix(make_tarball(FILES), diff, allowed("lint"), None, docker=FakeDocker())
+    result = verify_fix(
+        make_tarball(FILES), diff, DEFAULT_ALLOWLIST["lint"], None, docker=FakeDocker()
+    )
     (reason,) = result.reasons
     assert reason.startswith("the diff does not apply to a fresh checkout: ")
 
@@ -207,7 +212,7 @@ def test_fewer_passing_tests_than_before_is_refused() -> None:
     result = verify_fix(
         make_tarball(FILES),
         FIX,
-        allowed("lint"),
+        DEFAULT_ALLOWLIST["lint"],
         PytestCounts(passed=6),
         docker=playground_docker(),
     )
@@ -216,7 +221,7 @@ def test_fewer_passing_tests_than_before_is_refused() -> None:
 
 def test_a_test_run_without_a_summary_is_refused() -> None:
     docker = playground_docker(test_output="Killed\n")
-    result = verify_fix(make_tarball(FILES), FIX, allowed("lint"), None, docker=docker)
+    result = verify_fix(make_tarball(FILES), FIX, DEFAULT_ALLOWLIST["lint"], None, docker=docker)
     assert result.reasons == (
         "the test run's summary line cannot be read, so its tests cannot be counted",
     )
@@ -226,7 +231,7 @@ def test_a_dependency_fix_is_installed_from_the_patched_pyproject() -> None:
     fixed = PYPROJECT.replace("dependencies = []", 'dependencies = ["humanize>=4"]')
     diff = FIX + unified_diff("pyproject.toml", PYPROJECT, fixed)
     docker = playground_docker()
-    result = verify_fix(make_tarball(FILES), diff, allowed("lint"), None, docker=docker)
+    result = verify_fix(make_tarball(FILES), diff, DEFAULT_ALLOWLIST["lint"], None, docker=docker)
     assert result.verified, result.reasons
     install = next(call for call in docker.calls if call.entrypoint == "python")
     assert "humanize>=4" in install.args
@@ -238,7 +243,7 @@ def test_dependencies_that_cannot_be_installed_are_refused() -> None:
     )
     diff = FIX + unified_diff("pyproject.toml", PYPROJECT, broken)
     docker = playground_docker()
-    result = verify_fix(make_tarball(FILES), diff, allowed("lint"), None, docker=docker)
+    result = verify_fix(make_tarball(FILES), diff, DEFAULT_ALLOWLIST["lint"], None, docker=docker)
     (reason,) = result.reasons
     assert reason == "its dependencies cannot be installed: a direct URL is not installed: evil"
     assert docker.calls == []
@@ -251,12 +256,99 @@ def test_a_failed_install_is_refused_and_the_volume_removed() -> None:
         )
 
     docker = FakeDocker(answer=answer)
-    result = verify_fix(make_tarball(FILES), FIX, allowed("lint"), None, docker=docker)
+    result = verify_fix(make_tarball(FILES), FIX, DEFAULT_ALLOWLIST["lint"], None, docker=docker)
     (reason,) = result.reasons
     assert reason.startswith(
         "the verification could not run: the dependencies could not be installed (exit code 1)"
     )
     assert docker.calls[-1].args[:2] == ("volume", "rm")
+
+
+CASE_IMAGE = "ci-agent-case:0123abcd"
+CASE = Allowlist(
+    (
+        AllowedCommand("lint", ("ruff", "check", "src"), 60),
+        AllowedCommand("types", ("mypy", "src"), 120),
+        AllowedCommand("test", ("pytest", "tests"), 300),
+    ),
+    checks=("lint", "types", "test"),
+)
+
+
+def verify_case(diff: str, docker: FakeDocker, allowlist: Allowlist = CASE) -> Verification:
+    """Verify ``diff`` as a benchmark case's: its commands, in its image, which holds the
+    dependencies."""
+    return verify_fix(
+        make_tarball(FILES),
+        diff,
+        allowlist["lint"],
+        PytestCounts(passed=5),
+        docker=docker,
+        allowlist=allowlist,
+        image=CASE_IMAGE,
+        prebuilt=True,
+    )
+
+
+def test_a_case_runs_its_own_commands_in_its_image_without_an_install() -> None:
+    docker = playground_docker()
+    result = verify_case(FIX, docker)
+    assert result.verified, result.reasons
+    assert [r.name for r in result.results] == ["lint", "types", "test"]
+    assert [r.command for r in result.results] == ["ruff check src", "mypy src", "pytest tests"]
+    assert result.tests == PytestCounts(passed=5)
+    # No volume and no install: only the command containers, from the case's image.
+    assert docker.calls == docker.runs
+    for call in docker.calls:
+        assert CASE_IMAGE in call.args
+        assert call.option("--network") == "none"
+        assert [mount for mount in call.options("--mount") if "target=/venv" in mount] == []
+
+
+@pytest.mark.parametrize(
+    ("path", "before", "after", "reason"),
+    [
+        (
+            "pyproject.toml",
+            PYPROJECT,
+            PYPROJECT.replace("dependencies = []", 'dependencies = ["humanize>=4"]'),
+            "it changes project.dependencies in pyproject.toml",
+        ),
+        (
+            "pyproject.toml",
+            PYPROJECT,
+            PYPROJECT + '\n[dependency-groups]\ntest = ["pytest-cov"]\n',
+            "it changes dependency-groups in pyproject.toml",
+        ),
+        (
+            "requirements/test.txt",
+            None,
+            "pytest-cov\n",
+            "it changes requirements/test.txt, which declares dependencies",
+        ),
+    ],
+)
+def test_a_case_fix_that_changes_the_dependencies_is_refused_before_anything_runs(
+    path: str, before: str | None, after: str, reason: str
+) -> None:
+    docker = playground_docker()
+    result = verify_case(FIX + unified_diff(path, before, after), docker)
+    assert result.reasons == (f"it changes the dependencies, which the image fixes: {reason}",)
+    assert docker.calls == []
+
+
+def test_without_a_test_command_no_tests_are_counted() -> None:
+    lint = AllowedCommand("lint", ("ruff", "check", "src"), 60)
+    result = verify_case(FIX, playground_docker(), Allowlist((lint,), ("lint",)))
+    assert result.verified, result.reasons
+    assert [r.name for r in result.results] == ["lint"]
+    assert result.tests is None
+
+
+def test_the_failing_command_must_be_on_the_allowlist() -> None:
+    elsewhere = AllowedCommand("lint", ("ruff", "check", "."), 60)
+    with pytest.raises(ValueError, match="'lint' is not a command of the allowlist"):
+        verify_fix(make_tarball(FILES), FIX, elsewhere, None, docker=FakeDocker(), allowlist=CASE)
 
 
 def test_the_duration_is_measured() -> None:
