@@ -131,6 +131,7 @@ def test_the_environment_is_fixed_and_never_taken_from_the_host(
         "TERM",
         "RUFF_CACHE_DIR",
         "MYPY_CACHE_DIR",
+        "COVERAGE_FILE",
         "PYTEST_ADDOPTS",
         "PYTHONPATH",
     }
@@ -140,6 +141,7 @@ def test_the_environment_is_fixed_and_never_taken_from_the_host(
     assert environment["HOME"] == "/tmp"
     assert environment["RUFF_CACHE_DIR"].startswith("/tmp/")
     assert environment["MYPY_CACHE_DIR"].startswith("/tmp/")
+    assert environment["COVERAGE_FILE"].startswith("/tmp/")
     assert "github_pat_host_secret" not in " ".join(call.args)
 
 

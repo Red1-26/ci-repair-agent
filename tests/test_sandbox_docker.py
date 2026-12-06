@@ -123,7 +123,8 @@ def test_a_command_is_isolated(
     assert set(seen["environment"]) <= {
         # Ours, then the image's own (python:3.12-slim) and the runtime's.
         *("PATH", "HOME", "TMPDIR", "LANG", "PYTHONDONTWRITEBYTECODE", "PYTHONUNBUFFERED"),
-        *("NO_COLOR", "TERM", "RUFF_CACHE_DIR", "MYPY_CACHE_DIR", "PYTEST_ADDOPTS", "PYTHONPATH"),
+        *("NO_COLOR", "TERM", "RUFF_CACHE_DIR", "MYPY_CACHE_DIR", "COVERAGE_FILE"),
+        *("PYTEST_ADDOPTS", "PYTHONPATH"),
         *("GPG_KEY", "PYTHON_VERSION", "PYTHON_SHA256", "HOSTNAME"),
     }
     assert not (checkout / "written").exists()
