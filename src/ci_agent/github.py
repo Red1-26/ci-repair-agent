@@ -1,5 +1,5 @@
-"""A read-only GitHub client: a workflow run, its jobs, their logs and the repository's code at a
-commit (project rules, rule 3).
+"""A read-only GitHub client: a repository, its workflow runs, their jobs and logs, a commit's
+parents and dates, and the repository's code at a commit (project rules, rule 3).
 
 It only sends GET requests. The token is a fine-grained personal access token limited to read
 access (Actions and Contents). It goes in the Authorization header of requests to the API and
@@ -20,6 +20,7 @@ import logging
 import re
 import time
 from collections.abc import Callable
+from datetime import datetime
 from types import TracebackType
 from typing import Any, Self
 
@@ -74,6 +75,14 @@ class RepositoryRef(_Model):
     full_name: str
 
 
+class Repository(_Model):
+    """A repository, with the fields the benchmark reads."""
+
+    full_name: str
+    private: bool
+    default_branch: str = ""
+
+
 class HeadCommit(_Model):
     message: str = ""
 
@@ -94,6 +103,29 @@ class Run(_Model):
     repository: RepositoryRef
     # The repository the tested code comes from: another one for a pull request from a fork.
     head_repository: RepositoryRef | None = None
+    workflow_id: int | None = None
+    created_at: datetime | None = None
+
+
+class CommitRef(_Model):
+    sha: str
+
+
+class Signature(_Model):
+    date: datetime
+
+
+class Commit(_Model):
+    """A commit from the Git database: its parents and dates, never its files or message."""
+
+    sha: str
+    parents: tuple[CommitRef, ...] = ()
+    author: Signature
+    committer: Signature
+
+    @property
+    def parent_shas(self) -> tuple[str, ...]:
+        return tuple(parent.sha for parent in self.parents)
 
 
 class Step(_Model):
@@ -166,10 +198,27 @@ class GitHubClient:
     def close(self) -> None:
         self._client.close()
 
+    def repository(self, repository: str) -> Repository:
+        """The repository itself: whether it is private, its default branch."""
+        path = f"/repos/{check_repository(repository)}"
+        return Repository.model_validate(self._json(path, what=f"repository {repository}"))
+
+    def commit(self, repository: str, sha: str) -> Commit:
+        """A commit's parents and dates (a full SHA), from the Git database."""
+        path = f"/repos/{check_repository(repository)}/git/commits/{_full_sha(sha)}"
+        return Commit.model_validate(self._json(path, what=f"commit {sha[:7]}"))
+
     def run(self, repository: str, run_id: int) -> Run:
         """One workflow run."""
         path = f"/repos/{check_repository(repository)}/actions/runs/{int(run_id)}"
         return Run.model_validate(self._json(path, what=f"run {run_id}"))
+
+    def runs_for_commit(self, repository: str, sha: str) -> tuple[Run, ...]:
+        """The workflow runs of commit ``sha`` (a full SHA), up to 100: a commit has a few."""
+        path = f"/repos/{check_repository(repository)}/actions/runs"
+        params: dict[str, str | int] = {"head_sha": _full_sha(sha), "per_page": 100}
+        runs = self._json(path, params, what=f"runs of commit {sha[:7]}")
+        return _Runs.model_validate(runs).workflow_runs
 
     def latest_failed_run(self, repository: str, branch: str) -> Run:
         """The most recent failed run on ``branch``."""
@@ -193,9 +242,7 @@ class GitHubClient:
 
     def tarball(self, repository: str, sha: str) -> bytes:
         """The repository's files at commit ``sha`` (a full SHA), as a gzipped tar archive."""
-        if not _SHA.fullmatch(sha):
-            raise ValueError(f"not a full commit SHA: {sha!r}")
-        path = f"/repos/{check_repository(repository)}/tarball/{sha}"
+        path = f"/repos/{check_repository(repository)}/tarball/{_full_sha(sha)}"
         return self._redirected(path, what=f"archive of {sha[:7]}", limit=MAX_TARBALL_BYTES)
 
     def _redirected(self, path: str, *, what: str, limit: int) -> bytes:
@@ -262,6 +309,13 @@ class GitHubClient:
             return b"".join(chunks)
 
         return self._retrying(fetch, what=what)
+
+
+def _full_sha(sha: str) -> str:
+    """``sha`` if it is a full commit SHA, else ``ValueError``: nothing else goes in a path."""
+    if not _SHA.fullmatch(sha):
+        raise ValueError(f"not a full commit SHA: {sha!r}")
+    return sha
 
 
 def _check_status(response: httpx2.Response, what: str) -> None:

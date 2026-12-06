@@ -54,8 +54,19 @@ def load_log(job_id: int) -> bytes:
 
 @dataclass
 class FakeGitHub:
-    """Answers like GitHub for the recorded runs; anything else is a 404."""
+    """Answers like GitHub for the recorded runs, the repository and the commits it is given;
+    anything else is a 404."""
 
+    #: The repository document.
+    repository: dict[str, Any] = field(
+        default_factory=lambda: {
+            "full_name": REPOSITORY,
+            "private": False,
+            "default_branch": "main",
+        }
+    )
+    #: Commit documents of the Git database, by SHA.
+    commits: dict[str, dict[str, Any]] = field(default_factory=dict[str, dict[str, Any]])
     #: Run documents served instead of the recorded ones, by run id.
     runs: dict[int, dict[str, Any]] = field(default_factory=dict[int, dict[str, Any]])
     #: Jobs documents served instead of the recorded ones, by run id.
@@ -86,13 +97,25 @@ class FakeGitHub:
             sha = path.removeprefix(f"/repos/{REPOSITORY}/tarball/")
             location = f"https://{LOG_HOST}/archives/{sha}.tar.gz?sig=signed"
             return httpx2.Response(302, headers={"location": location})
+        if path == f"/repos/{REPOSITORY}":
+            return httpx2.Response(200, json=self.repository)
+        if path.startswith(f"/repos/{REPOSITORY}/git/commits/"):
+            sha = path.removeprefix(f"/repos/{REPOSITORY}/git/commits/")
+            if sha in self.commits:
+                return httpx2.Response(200, json=self.commits[sha])
+            return httpx2.Response(404, json={"message": "Not Found"})
         return self._api(request, path.removeprefix(f"/repos/{REPOSITORY}/actions/"))
 
     def _api(self, request: httpx2.Request, rest: str) -> httpx2.Response:
         parts = rest.split("/")
         if parts == ["runs"]:
-            branch = request.url.params.get("branch")
-            found = [load_json("runs", r.run_id) for r in RUNS.values() if r.branch == branch]
+            head_sha = request.url.params.get("head_sha")
+            if head_sha is not None:
+                every = {r.run_id: load_json("runs", r.run_id) for r in RUNS.values()} | self.runs
+                found = [run for run in every.values() if run["head_sha"] == head_sha]
+            else:
+                branch = request.url.params.get("branch")
+                found = [load_json("runs", r.run_id) for r in RUNS.values() if r.branch == branch]
             return httpx2.Response(200, json={"total_count": len(found), "workflow_runs": found})
         if len(parts) == 2 and parts[0] == "runs" and parts[1].isdigit():
             run_id = int(parts[1])
