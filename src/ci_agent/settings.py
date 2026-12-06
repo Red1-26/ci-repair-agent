@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     )
 
     # The agent's own key, passed explicitly to the Anthropic client: never ANTHROPIC_API_KEY,
-    # which Claude Code reads (project rules).
+    # the generic variable that other programs read by default (project rules).
     ci_agent_anthropic_api_key: SecretStr = SecretStr("")
     # A fine-grained personal access token, read-only: Actions and Contents (project rules, rule 3).
     # Not GITHUB_TOKEN or GH_TOKEN, which the gh command reads.

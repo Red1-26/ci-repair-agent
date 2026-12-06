@@ -105,7 +105,7 @@ def make_client(
 
     Given a key, the SDK reads no credential from the environment or from a profile on disk; the
     address and the tracing option are set here so that ANTHROPIC_BASE_URL and the
-    ANTHROPIC_OPEN_TELEMETRY variables, which Claude Code's environment may hold, change nothing.
+    ANTHROPIC_OPEN_TELEMETRY variables, which the shell's environment may hold, change nothing.
     ``transport`` lets the tests answer in place of the API.
     """
     if "ANTHROPIC_CUSTOM_HEADERS" in os.environ:

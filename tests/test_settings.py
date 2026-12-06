@@ -47,7 +47,8 @@ def test_the_environment_is_read_too(tmp_path: Path, monkeypatch: pytest.MonkeyP
 
 
 def test_the_generic_variables_are_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Claude Code and gh read these: the agent must never take its secrets from them.
+    # Other programs (the Anthropic SDK by default, gh) read these: the agent must never take its
+    # secrets from them.
     monkeypatch.setenv("ANTHROPIC_API_KEY", ANTHROPIC_KEY)
     monkeypatch.setenv("GITHUB_TOKEN", GITHUB_TOKEN)
     monkeypatch.setenv("GH_TOKEN", GITHUB_TOKEN)
