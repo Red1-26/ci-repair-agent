@@ -1,0 +1,309 @@
+{
+ "recorded_on": "2026-12-06",
+ "repository": "Red1-26/ci-repair-playground",
+ "branch": "break/test",
+ "run_id": 47549228699,
+ "model": "claude-haiku-5-5",
+ "prompt_sha256": "d61114af76c456f2191be18f2493afe7a3f58931bc7927ce33c17248d646ef03",
+ "verdict": "verified",
+ "exit_status": 0,
+ "responses": [
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011Chkvccx6Gitumajx5f8hD",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "toolu_01243cFtZPugXTaLqN65EKbY",
+     "name": "read_file",
+     "input": {
+      "path": "\nsrc/"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_01LN2fPW4WRKENWT8xX9J7GN",
+     "name": "read_file",
+     "input": {
+      "path": "tests/test_invoice.py"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ],
+   "container": null,
+   "stop_reason": "tool_use",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 5440,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 5440,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 102,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011ChkvcgsyzarPFz9RVkRJQ",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "toolu_01LEJpksVgyKBH7yCRdoFpP6",
+     "name": "read_file",
+     "input": {
+      "path": "invoicer/invoice.py"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ],
+   "container": null,
+   "stop_reason": "tool_use",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 787,
+    "cache_read_input_tokens": 5440,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 787,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 56,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011ChkvcjvHw7pz5qg2W11ZQ",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "toolu_01Rge7kR7Weu82CS8Chr9k27",
+     "name": "search",
+     "input": {
+      "pattern": "def vat|def total|def discount"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ],
+   "container": null,
+   "stop_reason": "tool_use",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 81,
+    "cache_read_input_tokens": 6227,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 81,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 56,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011ChkvcoUMc7DMT2B59iWmG",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "toolu_012JZPpjYdaxtFrRaAGrq6i1",
+     "name": "read_file",
+     "input": {
+      "path": "src/invoicer/invoice.py"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ],
+   "container": null,
+   "stop_reason": "tool_use",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 146,
+    "cache_read_input_tokens": 6308,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 146,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 58,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011Chkvcrfbf9UkDMsJ6ueym",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "thinking",
+     "thinking": "",
+     "signature": "CAQS7QYKEAgUGAI4AUIIdGhpbmtpbmcSDJMmV8Rkgcxd0A9mDxoMLLFRlqpyqAdeTO1iIjDTd4e813UIHSaJfXyIQGIlrnKVlrsR6gdDiF5pLaR3CF4D3bSMsc9eMoKMNT36OYIqigaQStla6PBpNCUxRsJbz3+DyhBQagcPM2uGz9NzqbFfkhX81B/lfEVuZDK3DLVV7RWku84GL2cXCytrP2974kznXJca3O6iUy4kVZtKXPBB1tmKvnbOY2OZ29Y8kZZ/CJszo4BmB+PNdjq0Shxb4VQrj0hAEtN+8vLq3b4Kt5QiqwFkyOcn7eajdDEO4FAVWCDYT8vpBvvJUQoWJDrsyEMmja6kmfCWyjKpnx37kSimar9eGsHenLWTo9NEA+TpD7YLYpiywhib1uT4J6MoIgAs3sbZNO45qK2S8S8YIEnc7heTgSSXpGPf05Bwx81+GEhR/19RCY0wr7EoU3wsDiDeFNC+gKhPp/rmuIynqsE6RFfLbiePHp8KBunt9RaiSaNsy09EEePh5Jl0jKmbP1PpDeOaOdbnr09/QpRsrlOY4t8knK29JNOM9cZW/2JJvQ4wmy6gLKCLT08fNKR1uYms6W3/1SV2YYc+xoCVfXerkZIv0aIQMKgyWxm2ls+Gjsmgwd7lYQ0lAdbV0rQ1bUbZveLjn92huakfmsigy0l3mbR9Br9hUYpextiETCZVZVwA87osnf4XH7kY3q7uyM74z7kU1uIXNnhEW9OfsoxWTwlq4H3KoCYpIJjgKQA0Ifl7VbAL39gzA3Aod45Z+YFEMQbNB0DL1faC9fSs/svkEIM2HrYa0oqPsWcJZ7OywU2Me8VFXXyzfkhPRlGEHFwIpx5ZFC0ccZApMj076kpmNjkvnJNwuiwoiyzjZ79t6FfbI2TtfRNG764lfW/E6Mb8v1vMkQHLUdHOyuL0YM4H6IlrodgK9nXWi10U5N5uIWMbmfnx3ibTiUOCRO44O2GUBmnCcXdWrxyuc3UmkWRbGFEtEDXVtO7NRNZaI2BO68wNiNnx6GuHGKys7I/+iZCZRePA8aEk/Wead8y3mEUaCnRDHg0z6r/wO2Ww72yqrU1kQD77gxsgkITZSUc1n5w/hXrE7X64kWnGdDU2M9rm8vv0GkwgR6U7acSxbBUYBV9qiUYaTUZ1L1KWGAE="
+    },
+    {
+     "type": "text",
+     "text": "The docstring says VAT applies to the discounted amount, but `vat()` uses the undiscounted subtotal. That's the regression from the commit. I'll fix `vat()` to apply the rate after the discount."
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_014gqnBmr1XmQE8M8kZEGm4U",
+     "name": "apply_patch",
+     "input": {
+      "patch": "--- a/src/invoicer/invoice.py\n+++ b/src/invoicer/invoice.py\n@@ -47,6 +47,6 @@\n         return to_cents(self.subtotal() * self.discount_percent / 100)\n \n     def vat(self) -> Decimal:\n-        \"\"\"VAT on the subtotal.\"\"\"\n-        return to_cents(self.subtotal() * self.vat_rate)\n+        \"\"\"VAT on the discounted amount.\"\"\"\n+        return to_cents((self.subtotal() - self.discount()) * self.vat_rate)\n \n"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_01CtaxcsrwQpBA2gPAs6KMVy",
+     "name": "run_command",
+     "input": {
+      "name": "test"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_01EHoLEJNZuYZasrns3WX4Q3",
+     "name": "run_command",
+     "input": {
+      "name": "lint"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_011AVLy3zfBohBQnuinmz9eG",
+     "name": "run_command",
+     "input": {
+      "name": "typecheck"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_01P4kj2dm2XugvFAu3qDJoaX",
+     "name": "run_command",
+     "input": {
+      "name": "format"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ],
+   "container": null,
+   "stop_reason": "tool_use",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 857,
+    "cache_read_input_tokens": 6454,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 857,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 588,
+    "output_tokens_details": {
+     "thinking_tokens": 105
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011Chkve5UJibHcXqn9FR761",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "The two failing tests were caused by a regression in `Invoice.vat()` in `src/invoicer/invoice.py`: it computed VAT on the undiscounted subtotal, while the docstring and the tests require VAT on the discounted amount. I changed `vat()` to apply the rate to `subtotal() - discount()` and updated its docstring to match. The `test`, `lint`, `typecheck` and `format` checks now all pass, with 12 of 12 tests passing."
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 1034,
+    "cache_read_input_tokens": 7311,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 1034,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 157,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  }
+ ]
+}
