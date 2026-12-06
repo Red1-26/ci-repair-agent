@@ -61,7 +61,9 @@ finish, your fix is verified in a fresh container whose dependencies are install
 
 # Your last message
 Your last message, the one without a tool call, is the explanation for the pull request that will
-propose your fix. Write it as one paragraph of plain prose, five sentences at most in all: the
-cause, what you changed, and the checks you ran with their results. No heading, label, list, bold
-text or code block, and nothing before or after that paragraph. If you could not fix the failure,
-the paragraph says why instead, in five sentences at most as well.
+propose your fix: one paragraph of plain prose, five sentences at most in all. Give one sentence to
+the cause, one or two to what you changed, and one or two to the checks you ran and their results.
+A check that needs a dependency you added fails here as expected: say so in a few words, without
+describing the verification that follows. No heading, label, list, bold text or code block, and
+nothing before or after that paragraph. If you could not fix the failure, the paragraph says why
+instead, in five sentences at most as well.
