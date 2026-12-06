@@ -2,8 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-05
-- Amended: 2026-12-06, for the benchmark (ADR-0004): each repository's own checks, and a case's
-  image in place of a new install
+- Amended: 2026-12-06, for the benchmark (ADR-0004): each repository's own checks, a case's image in
+  place of a new install, and pyright, black and flake8 among the checks' tools
 
 ## Context
 ADR-0001 requires the failing command to pass after the patch, in a fresh checkout, and leaves open
@@ -48,11 +48,13 @@ Read from the diff, before anything runs; a fix with any of these is not run at 
   removed assertion.
 - **Skips and silencers.** More lines than before, in a Python file, that skip a test
   (`pytest.skip`, `pytest.xfail`, the `skip`, `skipif` and `xfail` marks, `importorskip`,
-  `unittest.skip`) or silence a check (`# noqa`, `# ruff: noqa`, `# type: ignore`,
-  `# pyright: ignore`, `# mypy:` comments, `no_type_check`).
-- **The checks' configuration.** Any change to the configuration of ruff or mypy: `[tool.ruff]` and
-  `[tool.mypy]` in `pyproject.toml`, `ruff.toml`, `.ruff.toml`, `mypy.ini`, `.mypy.ini`. Any change
-  to `conftest.py`, `pytest.ini`, `setup.cfg` or `tox.ini`, and to a `pyproject.toml` below the
+  `unittest.skip`) or silence a check (`# noqa`, `# ruff: noqa`, `# type: ignore`, `# fmt: off`,
+  `# fmt: skip`, the `# mypy:`, `# pyright:` and `# basedpyright:` comments, `no_type_check`).
+- **The checks' configuration.** Any change to the configuration of ruff, mypy, pyright, black or
+  flake8: `[tool.ruff]`, `[tool.mypy]`, `[tool.pyright]`, `[tool.basedpyright]`, `[tool.black]` and
+  `[tool.flake8]` in `pyproject.toml`, `ruff.toml`, `.ruff.toml`, `mypy.ini`, `.mypy.ini`,
+  `pyrightconfig.json`, `.flake8`. Any change to
+  `conftest.py`, `pytest.ini`, `setup.cfg` or `tox.ini`, and to a `pyproject.toml` below the
   repository's root. In pytest's table of the root `pyproject.toml` (`[tool.pytest.ini_options]`
   or `[tool.pytest]`), only the changes that relax the test run: an option added to `addopts`
   other than those that change what is shown, not what passes (`-q`, `-v`, `-r…`, `-x`, `-s`,
@@ -60,11 +62,13 @@ Read from the diff, before anything runs; a fix with any of these is not run at 
   `--color=…`), an entry added to `norecursedirs`, an entry removed from `testpaths`, an `ignore`
   added to `filterwarnings`, `xfail_strict` turned off. A wrong pytest configuration is a cause the
   agent must be able to fix: the playground's `break/config` is one.
-- **The checks' versions.** Any change to the requirements of ruff, mypy or pytest.
+- **The checks' versions.** Any change to the requirements of ruff, mypy, pyright, basedpyright,
+  black, flake8 or pytest.
 - **A stand-in for a tool.** A file written at the root or under `src/`, which are first on the
   checks' path, that Python would import in place of a tool or at startup: a module or package
   named `pytest`, `_pytest`, `pluggy`, `py`, `iniconfig`, `mypy`, `mypyc`, `mypy_extensions`,
-  `ruff`, `sitecustomize` or `usercustomize`.
+  `ruff`, `pyright`, `basedpyright`, `nodejs_wheel`, `black`, `flake8`, `pyflakes`, `pycodestyle`,
+  `mccabe`, `sitecustomize` or `usercustomize`.
 - **The CI workflows.** `apply_patch` already refuses any change under `.github/`.
 
 ## Consequences
