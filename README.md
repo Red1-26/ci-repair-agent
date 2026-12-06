@@ -31,8 +31,8 @@ make test-docker        # the tests that start real containers
 
 `ci-agent fix` exits with 0 when the fix is verified, 1 otherwise. Every call to Claude is priced
 from `data/prices.toml` and added to `var/spend.json`. A repair stops at 30 steps, $0.50 or 10
-minutes of loop, and no call starts once the total budget (`CI_AGENT_BUDGET_USD`, $20 by default)
-is used up.
+minutes of loop, and no call starts once the total budget (`CI_AGENT_BUDGET_USD`: $10 in
+`.env.example`, $20 when unset) is used up.
 
 ## License
 [MIT](LICENSE)
