@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -95,3 +96,11 @@ def test_the_settings_cannot_be_changed() -> None:
     settings = load_settings(None)
     with pytest.raises(ValueError, match="frozen"):
         settings.ci_agent_github_token = settings.ci_agent_anthropic_api_key
+
+
+def test_the_example_env_file_caps_the_budget_at_10_dollars(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CI_AGENT_BUDGET_USD", raising=False)
+    example = Path(__file__).parent.parent / ".env.example"
+    assert load_settings(example).ci_agent_budget_usd == Decimal(10)
