@@ -1,0 +1,185 @@
+{
+ "recorded_on": "2026-12-06",
+ "repository": "Red1-26/ci-repair-playground",
+ "branch": "break/lint",
+ "run_id": 47549252529,
+ "model": "claude-haiku-5-5",
+ "prompt_sha256": "d61114af76c456f2191be18f2493afe7a3f58931bc7927ce33c17248d646ef03",
+ "verdict": "verified",
+ "exit_status": 0,
+ "responses": [
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011ChkvkMaqrCbsxhKBSStET",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "toolu_0112bdqA5yBXDkTwLNecZxmS",
+     "name": "read_file",
+     "input": {
+      "path": "src/invoicer/catalog.py"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_01UumdfPGkzNoKVby2oZNPsG",
+     "name": "search",
+     "input": {
+      "pattern": "Iterator",
+      "path": "src"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ],
+   "container": null,
+   "stop_reason": "tool_use",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 3266,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 3266,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 126,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011ChkvkS3EUpAzerRektwQM",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "The import is unused, so I'll remove it."
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_01Cnms3tSxXvCFuM8kxsGgFW",
+     "name": "apply_patch",
+     "input": {
+      "patch": "--- a/src/invoicer/catalog.py\n+++ b/src/invoicer/catalog.py\n@@ -1,7 +1,6 @@\n \"\"\"A small product catalog, and invoice lines built from it.\"\"\"\n \n-from collections.abc import Iterator\n from dataclasses import dataclass\n from decimal import Decimal\n \n"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_01D5bvoyTyLz3qcbrzbaszEY",
+     "name": "run_command",
+     "input": {
+      "name": "lint"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_01VwNLQbet1VALMx2rvQG3wN",
+     "name": "run_command",
+     "input": {
+      "name": "format"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_01Jzj8aioz3T7K3WJ9txBEbY",
+     "name": "run_command",
+     "input": {
+      "name": "typecheck"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_01P3m6VCXu1JpBRRqtxk6RLc",
+     "name": "run_command",
+     "input": {
+      "name": "test"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ],
+   "container": null,
+   "stop_reason": "tool_use",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 774,
+    "cache_read_input_tokens": 3266,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 774,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 357,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011ChkvmWKUs73k6sfMp3Fpc",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "The lint failure came from an unused `from collections.abc import Iterator` import in `src/invoicer/catalog.py`, left behind by the new `codes()` function, which returns a `list[str]` and never uses `Iterator`. I removed that import. After the change, `ruff check .` passes, and `ruff format --check .`, `mypy` and `pytest` (13 tests) also pass."
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 803,
+    "cache_read_input_tokens": 4040,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 803,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 128,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  }
+ ]
+}
