@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ci_agent.allowlist import ALLOWLIST
+from ci_agent.allowlist import DEFAULT_ALLOWLIST, AllowedCommand, Allowlist
 from ci_agent.sandbox import Sandbox
 from ci_agent.tools import (
     MAX_SEARCH_MATCHES,
@@ -71,7 +71,7 @@ def test_the_definitions_match_the_inputs_the_tools_accept() -> None:
         assert tool["description"]
         assert tool["input_schema"]["additionalProperties"] is False
     command = definitions["run_command"]["input_schema"]["properties"]["name"]
-    assert command["enum"] == list(ALLOWLIST)
+    assert command["enum"] == list(DEFAULT_ALLOWLIST.names)
 
 
 def test_list_files_shows_directories_first_then_files_and_sizes(workspace: Workspace) -> None:
@@ -212,6 +212,34 @@ def test_run_command_refuses_anything_else(
 
 def test_run_command_without_a_sandbox_is_refused(root: Path) -> None:
     assert "no sandbox" in error(Workspace(root), "run_command", name="test")
+
+
+def test_a_workspace_offers_and_runs_the_commands_of_its_own_allowlist(root: Path) -> None:
+    docker = FakeDocker()
+    allowlist = Allowlist(
+        (
+            AllowedCommand("types", ("pyright", "src"), 120, "pyright on the sources"),
+            AllowedCommand("test", ("pytest", "tests"), 300),
+        ),
+        checks=("types", "test"),
+    )
+    sandbox = Sandbox(root, None, docker=docker, image="ci-agent-case:0123abcd")
+    workspace = Workspace(root, sandbox, allowlist)
+    definitions = {tool["name"]: tool for tool in workspace.tool_definitions()}
+    run_command = definitions["run_command"]
+    assert run_command["input_schema"]["properties"]["name"]["enum"] == ["types", "test"]
+    assert run_command["description"].endswith(
+        "The commands: types: `pyright src`, pyright on the sources; test: `pytest tests`."
+    )
+    refusal = error(workspace, "run_command", name="lint")
+    assert "'lint' is not an allowlisted command; allowed: types, test" in refusal
+    assert docker.calls == []
+    assert workspace.call("run_command", {"name": "types"}).summary == (
+        "pyright src: exit code 0 (passed)"
+    )
+    [call] = docker.calls
+    assert call.entrypoint == "pyright"
+    assert call.timeout_s == 120
 
 
 def test_a_command_past_its_time_limit_says_so(root: Path) -> None:

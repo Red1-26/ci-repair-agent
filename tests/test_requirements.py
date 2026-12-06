@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from ci_agent.requirements import RequirementsError, read_requirements
+from ci_agent.requirements import (
+    RequirementsError,
+    declares_dependencies,
+    dependency_changes,
+    read_requirements,
+)
 
 PLAYGROUND = """
 [project]
@@ -90,3 +95,80 @@ def test_no_requirement_can_look_like_an_option() -> None:
     # Every requirement starts with a project name, so pip can never read one as an option.
     pyproject = '[project]\nname = "x"\ndependencies = [" pytest", "Ruff>=0.17"]'
     assert all(r[0].isalnum() for r in read_requirements(pyproject))
+
+
+# A change to the dependencies, which a benchmark case's image cannot follow (ADR-0004).
+
+
+@pytest.mark.parametrize(
+    ("added", "where"),
+    [
+        ("", ""),
+        ('[project.urls]\nHome = "https://example.org"\n', ""),
+        ("[tool.ruff]\nline-length = 100\n", ""),
+        ('[dependency-groups]\ntest = ["pytest-cov"]\n', "dependency-groups"),
+        ('[build-system]\nrequires = ["hatchling"]\n', "build-system"),
+        ('[tool.uv]\nconstraint-dependencies = ["numpy<3"]\n', "tool.uv"),
+        ('[tool.poetry.group.dev.dependencies]\npytest = "*"\n', "tool.poetry.group"),
+        ('[tool.pdm.dev-dependencies]\ntest = ["pytest"]\n', "tool.pdm.dev-dependencies"),
+    ],
+)
+def test_a_table_that_declares_dependencies_is_a_dependency_change(added: str, where: str) -> None:
+    changes = dependency_changes([], PLAYGROUND, f"{PLAYGROUND}\n{added}")
+    assert changes == ([f"changes {where} in pyproject.toml"] if where else [])
+
+
+def test_changed_dependencies_and_extras_are_named() -> None:
+    changed = PLAYGROUND.replace("dependencies = []", 'dependencies = ["humanize>=4"]').replace(
+        '"ruff==0.17.6"', '"ruff==0.17.7"'
+    )
+    assert dependency_changes(["pyproject.toml"], PLAYGROUND, changed) == [
+        "changes project.dependencies in pyproject.toml",
+        "changes project.optional-dependencies in pyproject.toml",
+    ]
+
+
+def test_a_pyproject_created_or_made_unreadable_counts_from_empty() -> None:
+    assert dependency_changes([], None, PLAYGROUND) == [
+        "changes project.dependencies in pyproject.toml",
+        "changes project.optional-dependencies in pyproject.toml",
+    ]
+    assert dependency_changes([], PLAYGROUND, "[project\n") == [
+        "changes project.dependencies in pyproject.toml",
+        "changes project.optional-dependencies in pyproject.toml",
+    ]
+
+
+def test_a_file_that_declares_dependencies_is_a_dependency_change() -> None:
+    paths = ["src/app.py", "requirements-dev.txt", "uv.lock", "requirements-dev.txt"]
+    assert dependency_changes(paths, PLAYGROUND, PLAYGROUND) == [
+        "changes requirements-dev.txt, which declares dependencies",
+        "changes uv.lock, which declares dependencies",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("requirements.txt", True),
+        ("requirements-dev.txt", True),
+        ("dev-requirements.in", True),
+        ("requirements/test.txt", True),
+        ("ci/constraints.txt", True),
+        ("uv.lock", True),
+        ("poetry.lock", True),
+        ("pdm.lock", True),
+        ("Pipfile", True),
+        ("Pipfile.lock", True),
+        ("pylock.toml", True),
+        ("pylock.dev.toml", True),
+        ("setup.py", True),
+        ("setup.cfg", True),
+        ("pyproject.toml", False),
+        ("docs/notes.txt", False),
+        ("src/app/requirements.py", False),
+        ("CHANGELOG.md", False),
+    ],
+)
+def test_which_files_declare_dependencies(path: str, expected: bool) -> None:
+    assert declares_dependencies(path) is expected

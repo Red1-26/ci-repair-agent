@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import stat
 from collections.abc import Generator
 from pathlib import Path
@@ -183,6 +184,32 @@ def test_the_install_creates_a_virtual_environment_for_the_commands(
     prefix, purelib = result.output.split()
     assert prefix == "/venv"
     assert purelib.startswith("/venv/lib/python3.12/")
+
+
+@pytest.fixture(scope="module")
+def prebuilt(docker: Docker, tmp_path_factory: pytest.TempPathFactory) -> Generator[str]:
+    """An image that holds its dependencies at /venv, as a benchmark case's does: here, an empty
+    virtual environment, built without network."""
+    tag = f"ci-agent-test-prebuilt:{secrets.token_hex(4)}"
+    context = tmp_path_factory.mktemp("prebuilt")
+    (context / "Dockerfile").write_text(f"FROM {IMAGE}\nRUN python -m venv --without-pip /venv\n")
+    built = docker.run(["build", "--network", "none", "--tag", tag, str(context)], timeout_s=300)
+    assert built.exit_code == 0, built.output.decode(errors="replace")
+    yield tag
+    docker.run(["image", "rm", "--force", tag], timeout_s=60)
+
+
+def test_an_image_that_holds_the_dependencies_needs_no_volume(
+    docker: Docker, prebuilt: str, checkout: Path
+) -> None:
+    result = Sandbox(checkout, None, docker=docker, image=prebuilt).run(python(PROBE))
+    assert result.exit_code == 0, result.output
+    seen: dict[str, Any] = json.loads(result.output)
+    assert seen["prefix"] == "/venv"
+    assert seen["network"] != "reached"
+    # The image's /venv is part of its read-only file system: no command can change it.
+    assert (seen["work"], seen["venv"], seen["root"]) == ("EROFS", "EROFS", "EROFS")
+    assert leftover_containers(docker) == ""
 
 
 def test_the_volume_is_removed_after_the_repair(docker: Docker) -> None:

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ci_agent.agent import AgentRun, Outcome, ToolCall
-from ci_agent.allowlist import allowed
+from ci_agent.allowlist import DEFAULT_ALLOWLIST
 from ci_agent.pricing import TokenUsage
 from ci_agent.report import OUTPUT_TAIL_CHARS, Report, Verdict, redact, write_report
 from ci_agent.sandbox import CommandResult
@@ -23,7 +23,7 @@ STARTED = datetime(2026, 12, 5, 20, 15, 7, tzinfo=UTC)
 def result(name: str = "lint", exit_code: int | None = 0, output: str = "ok\n") -> CommandResult:
     return CommandResult(
         name=name,
-        command=allowed(name).display,
+        command=DEFAULT_ALLOWLIST[name].display,
         exit_code=exit_code,
         output=output,
         omitted_bytes=0,

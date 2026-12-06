@@ -5,11 +5,17 @@ parsed as a PEP 508 requirement and written back in its normal form: no direct U
 could read as an option or a file. The project itself is never built: what is installed is its
 dependencies, and every extra of ``[project.optional-dependencies]``, which is where Python
 projects declare their test and lint tools.
+
+A benchmark case's dependencies are installed once, in its image (ADR-0004): a fix that changes
+them cannot be tried there, and ``dependency_changes`` finds it.
 """
 
 from __future__ import annotations
 
+import re
 import tomllib
+from collections.abc import Iterable
+from pathlib import PurePosixPath
 from typing import Any, cast
 
 from packaging.requirements import InvalidRequirement, Requirement
@@ -17,6 +23,25 @@ from packaging.utils import canonicalize_name
 
 MAX_REQUIREMENTS = 200
 MAX_REQUIREMENT_CHARS = 300
+
+#: Files that declare, pin or build the dependencies, besides ``pyproject.toml``.
+DEPENDENCY_FILES = frozenset(
+    {"setup.py", "setup.cfg", "uv.lock", "poetry.lock", "pdm.lock", "pipfile", "pipfile.lock"}
+)
+#: The tables of the root ``pyproject.toml`` that declare dependencies, for any tool that installs
+#: them.
+DEPENDENCY_TABLES = (
+    ("project", "dependencies"),
+    ("project", "optional-dependencies"),
+    ("dependency-groups",),
+    ("build-system",),
+    ("tool", "uv"),
+    ("tool", "poetry", "dependencies"),
+    ("tool", "poetry", "dev-dependencies"),
+    ("tool", "poetry", "group"),
+    ("tool", "pdm", "dev-dependencies"),
+)
+_PYLOCK = re.compile(r"pylock(?:\.[^/]+)?\.toml")
 
 
 class RequirementsError(Exception):
@@ -57,6 +82,62 @@ def read_requirements(pyproject: str) -> tuple[str, ...]:
             continue
         requirements[str(requirement)] = None
     return tuple(requirements)
+
+
+def dependency_changes(
+    paths: Iterable[str], pyproject_before: str | None, pyproject_after: str | None
+) -> list[str]:
+    """Every way a diff changes the dependencies, each as a sentence; none if it changes none.
+
+    ``paths`` are the files the diff touches; the root ``pyproject.toml`` is compared table by
+    table, before and after the diff. A ``pyproject.toml`` that cannot be read counts as empty:
+    the masking rules refuse a fix that makes it unreadable.
+    """
+    findings = [
+        f"changes {path}, which declares dependencies"
+        for path in sorted(set(paths))
+        if declares_dependencies(path)
+    ]
+    if pyproject_before != pyproject_after:
+        old, new = _toml_or_empty(pyproject_before), _toml_or_empty(pyproject_after)
+        findings.extend(
+            f"changes {'.'.join(keys)} in pyproject.toml"
+            for keys in DEPENDENCY_TABLES
+            if _value(old, keys) != _value(new, keys)
+        )
+    return findings
+
+
+def declares_dependencies(path: str) -> bool:
+    """A file other than ``pyproject.toml`` that declares, pins or builds dependencies: a
+    requirements or constraints file, a lock file, ``setup.py`` or ``setup.cfg``."""
+    pure = PurePosixPath(path)
+    name = pure.name.lower()
+    if name in DEPENDENCY_FILES or _PYLOCK.fullmatch(name):
+        return True
+    if pure.suffix.lower() not in (".txt", ".in"):
+        return False
+    return "requirements" in name or "constraints" in name or "requirements" in pure.parts[:-1]
+
+
+def _toml_or_empty(text: str | None) -> dict[str, Any]:
+    if text is None:
+        return {}
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return {}
+
+
+def _value(data: dict[str, Any], keys: tuple[str, ...]) -> object:
+    """The value at ``keys``, or None if it or a table on its way is missing."""
+    table = data
+    for key in keys[:-1]:
+        value: object = table.get(key)
+        if not isinstance(value, dict):
+            return None
+        table = cast("dict[str, Any]", value)
+    return table.get(keys[-1])
 
 
 def _parse(text: str) -> Requirement:

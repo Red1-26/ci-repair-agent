@@ -1,12 +1,14 @@
 """Disposable Docker containers for the allowlisted commands and the dependency install (ADR-0002).
 
 Each allowlisted command runs in a container of its own, removed when it ends: no network, a
-read-only file system, the checkout mounted read-only at ``/work``, the dependencies mounted
-read-only at ``/venv``, a user that is not root, no capability, CPU, memory and process limits, and
-a fixed environment. The container is killed by name when the command's time is up.
+read-only file system, the checkout mounted read-only at ``/work``, the dependencies at ``/venv``, a
+user that is not root, no capability, CPU, memory and process limits, and a fixed environment. The
+container is killed by name when the command's time is up.
 
 The dependencies are installed before the agent starts, by the only container that has network
-access, into a Docker volume that belongs to one repair. It gets no secret either.
+access, into a Docker volume that belongs to one repair and is mounted read-only at ``/venv``. It
+gets no secret either. A benchmark case's image holds its dependencies in its own ``/venv`` instead,
+installed when the image was built (ADR-0004): no volume is mounted then.
 
 ``docker`` itself runs as an argument list, never through a shell, and gets the host environment
 without anything that looks like a secret. The ``Docker`` protocol lets the tests replace it.
@@ -133,12 +135,15 @@ class CommandResult:
 
 
 class Sandbox:
-    """Runs allowlisted commands on one checkout, each in a new container."""
+    """Runs allowlisted commands on one checkout, each in a new container.
+
+    ``volume`` holds the dependencies; None when the image has them already, at ``/venv``.
+    """
 
     def __init__(
         self,
         checkout: Path,
-        volume: str,
+        volume: str | None,
         *,
         docker: Docker,
         image: str = IMAGE,
@@ -174,6 +179,11 @@ class Sandbox:
     def command_args(self, command: AllowedCommand, container: str) -> list[str]:
         """The ``docker`` arguments that run ``command`` (ADR-0002, "Commands")."""
         environment = {**_COMMAND_ENV, "PYTHONPATH": self._python_path()}
+        dependencies = (
+            []
+            if self.volume is None
+            else ["--mount", f"type=volume,source={self.volume},target={VENV},readonly"]
+        )
         return [
             "run",
             *_container_options(container, self.limits),
@@ -181,8 +191,7 @@ class Sandbox:
             "none",
             "--mount",
             f"type=bind,source={self.checkout},target={WORK},readonly",
-            "--mount",
-            f"type=volume,source={self.volume},target={VENV},readonly",
+            *dependencies,
             "--workdir",
             WORK,
             *_env_options(environment),
