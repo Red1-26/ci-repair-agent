@@ -544,9 +544,9 @@ def test_invalid_settings_are_refused(settings: dict[str, Any]) -> None:
 def test_the_client_takes_nothing_from_the_environment(
     workspace: Workspace, ledger: SpendLedger, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Claude Code reads these; the agent must not, and must not send its key elsewhere.
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-claude-code-key")
-    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "claude-code-token")
+    # Other programs read these; the agent must not, and must not send its key elsewhere.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-other-program-key")
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "other-program-token")
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://proxy.example")
     claude = FakeClaude([reply(text("Done."), stop_reason="end_turn")])
     run_agent(claude, workspace, ledger)
