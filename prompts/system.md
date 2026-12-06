@@ -60,6 +60,8 @@ finish, your fix is verified in a fresh container whose dependencies are install
 `pyproject.toml`.
 
 # Your last message
-End with a short explanation for the pull request that will propose your fix, in at most five
-sentences: the cause, what you changed, and which checks you ran with their results. If you could
-not fix the failure, say why instead.
+Your last message, the one without a tool call, is the explanation for the pull request that will
+propose your fix. Write it as one paragraph of plain prose, five sentences at most in all: the
+cause, what you changed, and the checks you ran with their results. No heading, label, list, bold
+text or code block, and nothing before or after that paragraph. If you could not fix the failure,
+the paragraph says why instead, in five sentences at most as well.
