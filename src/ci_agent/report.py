@@ -2,7 +2,7 @@
 
 A report says what the repair produced (the diff and Claude's explanation), whether the fix was
 verified and why not, and what the repair took: steps, tokens, dollars and time. Before a report is
-written, every secret the agent holds is replaced by a mark (CLAUDE.md, rule 5).
+written, every secret the agent holds is replaced by a mark (project rules, rule 5).
 """
 
 from __future__ import annotations

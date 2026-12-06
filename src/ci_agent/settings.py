@@ -35,9 +35,9 @@ class Settings(BaseSettings):
     )
 
     # The agent's own key, passed explicitly to the Anthropic client: never ANTHROPIC_API_KEY,
-    # which Claude Code reads (CLAUDE.md).
+    # which Claude Code reads (project rules).
     ci_agent_anthropic_api_key: SecretStr = SecretStr("")
-    # A fine-grained personal access token, read-only: Actions and Contents (CLAUDE.md, rule 3).
+    # A fine-grained personal access token, read-only: Actions and Contents (project rules, rule 3).
     # Not GITHUB_TOKEN or GH_TOKEN, which the gh command reads.
     ci_agent_github_token: SecretStr = SecretStr("")
     # The total the agent may spend on Claude, all repairs together, in US dollars (spend.py).

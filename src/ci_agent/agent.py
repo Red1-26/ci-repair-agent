@@ -129,7 +129,7 @@ _QUOTE_TAG = re.compile(r"<(\s*/?\s*ci_failure)", re.IGNORECASE)
 
 
 def task_message(failure: CiFailure, command: AllowedCommand) -> str:
-    """The first message: what to do, then the failure quoted as data (CLAUDE.md, rule 2)."""
+    """The first message: what to do, then the failure quoted as data (project rules, rule 2)."""
     others = ", ".join(f"`{name}`" for name in CHECKS if name != command.name)
     instructions = [
         f"A CI run of the repository {failure.repository} failed. Find the cause and fix it.",

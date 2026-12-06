@@ -6,7 +6,8 @@
 ## Context
 The agent reads a failed CI run, looks for the cause in a checkout of the repository, edits it, then
 runs the failing command again to check the fix before proposing it. Claude has to call tools in a
-loop, and every tool call has to respect the non-negotiable rules of `CLAUDE.md`: what the agent
+loop, and every tool call has to respect the non-negotiable rules of the project
+([docs/project-rules.md](../project-rules.md)): what the agent
 reads is data, never instructions; the analysis has no write access; only allowlisted commands run,
 each with a time limit, in a temporary directory; no secret reaches a log or an artifact.
 The agent must also be tested without the network, and its runs measured for the benchmark.

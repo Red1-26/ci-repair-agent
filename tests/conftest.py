@@ -1,4 +1,4 @@
-"""Shared test setup: no test reaches the network (CLAUDE.md: unit tests never touch it)."""
+"""Shared test setup: no test reaches the network (project rules: unit tests never touch it)."""
 
 from __future__ import annotations
 

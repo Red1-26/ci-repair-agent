@@ -1,8 +1,8 @@
 """What failed in a CI run: the failed job and step, the step's command, errors and output.
 
-Everything here comes from the analyzed repository and its CI, so it is untrusted data (CLAUDE.md,
-rule 2): the texts are cleaned of escape and control characters and cut to a known size, and the
-agent quotes them as data.
+Everything here comes from the analyzed repository and its CI, so it is untrusted data (project
+rules, rule 2): the texts are cleaned of escape and control characters and cut to a known size,
+and the agent quotes them as data.
 """
 
 from __future__ import annotations

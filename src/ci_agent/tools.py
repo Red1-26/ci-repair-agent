@@ -6,7 +6,7 @@
 
 Every input is validated: a path leads nowhere outside the checkout, a command is a name from the
 allowlist. Every output is capped before it goes back to Claude. What the tools return comes from
-the analyzed repository and is data, never instructions (CLAUDE.md, rule 2).
+the analyzed repository and is data, never instructions (project rules, rule 2).
 """
 
 from __future__ import annotations

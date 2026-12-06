@@ -10,8 +10,8 @@ brief: the command that failed passes again in a new container, the other tests 
 a fix that hides the failure (a test deleted or skipped, a workflow changed) is refused. This ADR
 writes down how.
 
-What the loop produces is a diff, written by Claude after reading untrusted data (CLAUDE.md, rule
-2). The usual ways to turn a check green without fixing anything are known: skip or delete the
+What the loop produces is a diff, written by Claude after reading untrusted data (project rules,
+rule 2). The usual ways to turn a check green without fixing anything are known: skip or delete the
 failing test, change what it expects, add `# noqa` or `# type: ignore`, ignore the rule or exclude
 the file in the tool's configuration, pin another version of the tool.
 
