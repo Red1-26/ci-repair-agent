@@ -20,6 +20,8 @@ from ci_agent.agent import (
     load_system_prompt,
     make_client,
 )
+from ci_agent.bench.cases import CASES_PATH, CaseError, load_cases
+from ci_agent.bench.prepare import BENCH_DIR, prepare_case, write_preparation
 from ci_agent.checkout import CheckoutError
 from ci_agent.failure import CiFailure, FailureError, read_failure
 from ci_agent.github import GitHubClient, GitHubError, check_repository
@@ -40,7 +42,8 @@ from ci_agent.spend import (
 DESCRIPTION = "Read a failed CI run, find its cause and propose a verified fix."
 EPILOG = (
     "fix runs Claude on a checkout of the failed commit, with allowlisted commands in disposable "
-    "containers, then verifies the fix in fresh ones; it never writes to GitHub."
+    "containers, then verifies the fix in fresh ones; it never writes to GitHub. bench measures "
+    "the agent on real CI failures (ADR-0004)."
 )
 
 
@@ -82,6 +85,39 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_REPORTS_DIR,
         help="where to write the reports (default: %(default)s)",
     )
+    bench = commands.add_parser(
+        "bench",
+        help="the benchmark on real CI failures",
+        description="The benchmark of ADR-0004: real CI failures of public repositories, each "
+        "with the fix a human made.",
+    )
+    bench_commands = bench.add_subparsers(dest="bench_command", metavar="COMMAND", required=True)
+    prepare = bench_commands.add_parser(
+        "prepare",
+        help="check each case and build its image",
+        description="Check each case against GitHub, build its image with the dependencies of "
+        "its failing commit, then check offline that the failing command fails there and that the "
+        "human fix passes the verification. A dropped case's image is removed; what happened to "
+        "each case is written to <directory>/prepare/<id>.json.",
+    )
+    prepare.add_argument(
+        "--cases",
+        type=Path,
+        default=CASES_PATH,
+        help="the cases to prepare (default: %(default)s)",
+    )
+    prepare.add_argument(
+        "--only",
+        action="append",
+        metavar="ID",
+        help="prepare this case only; give it again for more",
+    )
+    prepare.add_argument(
+        "--directory",
+        type=Path,
+        default=BENCH_DIR,
+        help="where the archives and the reports go, never committed (default: %(default)s)",
+    )
     return parser
 
 
@@ -107,6 +143,8 @@ def main(
         return 0
     if args.command == "fix":
         return _fix(args, env_file, github_transport, anthropic_transport, docker, ledger_path)
+    if args.command == "bench":
+        return _bench_prepare(args, env_file, github_transport, docker)
     try:
         repository = check_repository(args.repository)
         token = load_settings(env_file).github_token()
@@ -179,6 +217,43 @@ def _fix(
         return 1
     print(format_report(report, paths))
     return 0 if report.verdict is Verdict.VERIFIED else 1
+
+
+def _bench_prepare(
+    args: argparse.Namespace,
+    env_file: Path | None,
+    github_transport: httpx2.BaseTransport | None,
+    docker: Docker | None,
+) -> int:
+    """``ci-agent bench prepare``: exit status 0 when every case is kept, 1 otherwise."""
+    _show_progress()
+    kept = 0
+    try:
+        cases = load_cases(args.cases)
+        only: list[str] = args.only or []
+        unknown = sorted(set(only) - {case.id for case in cases})
+        if unknown:
+            raise CaseError(f"{args.cases} has no case {', '.join(unknown)}")
+        cases = tuple(case for case in cases if not only or case.id in only)
+        if not cases:
+            raise CaseError(f"{args.cases} has no case")
+        token = load_settings(env_file).github_token()
+        docker = docker or DockerCli()
+        check_docker(docker)
+        with GitHubClient(token, transport=github_transport) as github:
+            for case in cases:
+                preparation = prepare_case(
+                    case, github=github, docker=docker, directory=args.directory
+                )
+                write_preparation(preparation, [token.get_secret_value()], args.directory)
+                print(preparation.summary(), flush=True)
+                kept += preparation.kept
+    except (CaseError, OSError, SettingsError, SandboxError) as error:
+        print(f"ci-agent: error: {error}", file=sys.stderr)
+        return 1
+    dropped = len(cases) - kept
+    print(f"{kept} kept, {dropped} dropped; what happened to each: {args.directory / 'prepare'}")
+    return 0 if dropped == 0 else 1
 
 
 def format_report(report: Report, paths: Sequence[Path]) -> str:
