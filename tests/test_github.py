@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import httpx2
 import pytest
 from pydantic import SecretStr
 
 from ci_agent import github as github_module
 from ci_agent.github import GitHubClient, GitHubError, check_repository
-from fake_github import LOG_HOST, REPOSITORY, RUNS, TOKEN, FakeGitHub, load_log
+from fake_github import LOG_HOST, REPOSITORY, RUNS, TOKEN, FakeGitHub, load_json, load_log
 
 
 @pytest.fixture
@@ -28,6 +30,45 @@ def test_reads_a_run(fake: FakeGitHub) -> None:
     assert run.head_repository.full_name == REPOSITORY
     assert run.head_commit is not None
     assert run.head_commit.message.startswith("feat: list the catalog's product codes")
+
+
+def test_reads_a_repository(fake: FakeGitHub) -> None:
+    with connect(fake) as github:
+        repository = github.repository(REPOSITORY)
+    assert (repository.full_name, repository.private) == (REPOSITORY, False)
+
+
+def test_reads_the_parents_and_dates_of_a_commit(fake: FakeGitHub) -> None:
+    child, parent = "1" * 40, "0" * 40
+    fake.commits[child] = {
+        "sha": child,
+        "message": "fix: parse the header",
+        "author": {"name": "someone", "date": "2026-08-14T10:22:31Z"},
+        "committer": {"name": "GitHub", "date": "2026-08-14T12:30:00+02:00"},
+        "parents": [{"sha": parent, "url": f"https://api.github.com/x/{parent}"}],
+    }
+    with connect(fake) as github:
+        commit = github.commit(REPOSITORY, child)
+    assert commit.parent_shas == (parent,)
+    assert commit.author.date == datetime(2026, 8, 14, 10, 22, 31, tzinfo=UTC)
+    assert commit.committer.date == datetime(2026, 8, 14, 10, 30, tzinfo=UTC)
+
+
+def test_finds_the_runs_of_a_commit(fake: FakeGitHub) -> None:
+    recorded = load_json("runs", RUNS["lint"].run_id)
+    fake.runs[1] = {
+        **recorded,
+        "id": 1,
+        "conclusion": "success",
+        "workflow_id": 7,
+        "created_at": "2026-12-05T10:00:00Z",
+    }
+    with connect(fake) as github:
+        runs = github.runs_for_commit(REPOSITORY, recorded["head_sha"])
+    assert sorted(run.id for run in runs) == [1, RUNS["lint"].run_id]
+    assert fake.requests[-1].url.params["head_sha"] == recorded["head_sha"]
+    [passed] = [run for run in runs if run.id == 1]
+    assert (passed.workflow_id, passed.created_at) == (7, datetime(2026, 12, 5, 10, tzinfo=UTC))
 
 
 def test_finds_the_latest_failed_run_of_a_branch(fake: FakeGitHub) -> None:
@@ -219,9 +260,10 @@ def test_invalid_repository_names(name: str) -> None:
 
 
 @pytest.mark.parametrize("sha", ["main", "f1ace1c", "../" + "0" * 38, "F" * 40, "0" * 41])
-def test_an_archive_needs_a_full_commit_sha(fake: FakeGitHub, sha: str) -> None:
+@pytest.mark.parametrize("method", ["tarball", "commit", "runs_for_commit"])
+def test_a_commit_is_named_by_its_full_sha(fake: FakeGitHub, method: str, sha: str) -> None:
     with connect(fake) as github, pytest.raises(ValueError, match="not a full commit SHA"):
-        github.tarball(REPOSITORY, sha)
+        getattr(github, method)(REPOSITORY, sha)
     assert fake.requests == []
 
 
