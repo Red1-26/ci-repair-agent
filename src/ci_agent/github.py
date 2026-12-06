@@ -8,11 +8,18 @@ redirect to a storage address, which is fetched without the token; so does an ar
 
 Everything the API returns about a run (names, branches, commit messages) comes from the analyzed
 repository: it is data, never instructions (project rules, rule 2).
+
+A request whose connection fails (refused, dropped, timed out) is sent again, a limited number of
+times: every request is a GET, so sending it again changes nothing on GitHub's side. A request that
+GitHub answered, even with an error, is never sent again.
 """
 
 from __future__ import annotations
 
+import logging
 import re
+import time
+from collections.abc import Callable
 from types import TracebackType
 from typing import Any, Self
 
@@ -22,6 +29,12 @@ from pydantic import BaseModel, ConfigDict, SecretStr
 API_URL = "https://api.github.com"
 API_VERSION = "2022-11-28"
 USER_AGENT = "ci-repair-agent"
+#: How many times a request is sent when its connection fails, the first time included.
+ATTEMPTS = 3
+#: The pause before the second attempt; it doubles before each next one.
+FIRST_PAUSE_S = 1.0
+# The failures worth another attempt: the connection, not GitHub's answer.
+_CONNECTION_FAILURES = (httpx2.NetworkError, httpx2.TimeoutException, httpx2.RemoteProtocolError)
 # A job log is a few hundred kilobytes; anything far bigger is not worth reading whole.
 MAX_LOG_BYTES = 20 * 1024 * 1024
 # A compressed archive of the repository at one commit: Phase 1 repairs small repositories.
@@ -37,6 +50,9 @@ _STATUS_MESSAGES = {
     404: "not found, or the token has no access to this repository",
     410: "gone: GitHub no longer keeps it (logs expire after 90 days)",
 }
+
+
+logger = logging.getLogger(__name__)
 
 
 class GitHubError(Exception):
@@ -111,10 +127,18 @@ class GitHubClient:
         *,
         transport: httpx2.BaseTransport | None = None,
         timeout: float = 30.0,
+        attempts: int = ATTEMPTS,
+        first_pause_s: float = FIRST_PAUSE_S,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         value = token.get_secret_value()
         if not value.strip():
             raise ValueError("the GitHub token is empty")
+        if attempts < 1:
+            raise ValueError("a request needs at least one attempt")
+        self._attempts = attempts
+        self._first_pause_s = first_pause_s
+        self._sleep = sleep
         self._authorization = {"Authorization": f"Bearer {value}"}
         self._client = httpx2.Client(
             base_url=API_URL,
@@ -188,10 +212,28 @@ class GitHubClient:
         return response.content
 
     def _get(self, path: str, params: dict[str, str | int] | None, *, what: str) -> httpx2.Response:
-        try:
-            return self._client.get(path, params=params, headers=self._authorization)
-        except httpx2.HTTPError as error:
-            raise GitHubError(f"GitHub {what}: no answer ({type(error).__name__})") from error
+        return self._retrying(
+            lambda: self._client.get(path, params=params, headers=self._authorization), what=what
+        )
+
+    def _retrying[T](self, request: Callable[[], T], *, what: str) -> T:
+        """``request()``, sent again when its connection fails, up to ``attempts`` times."""
+        pause = self._first_pause_s
+        for attempt in range(1, self._attempts + 1):
+            try:
+                return request()
+            except _CONNECTION_FAILURES as error:
+                failure = type(error).__name__
+                if attempt == self._attempts:
+                    raise GitHubError(
+                        f"GitHub {what}: no answer ({failure}) after {attempt} attempts"
+                    ) from error
+                logger.info("GitHub %s: no answer (%s), trying again in %g s", what, failure, pause)
+                self._sleep(pause)
+                pause *= 2
+            except httpx2.HTTPError as error:
+                raise GitHubError(f"GitHub {what}: no answer ({type(error).__name__})") from error
+        raise AssertionError("the loop returns or raises")
 
     def _json(self, path: str, params: dict[str, str | int] | None = None, *, what: str) -> Any:
         response = self._get(path, params, what=what)
@@ -202,10 +244,14 @@ class GitHubClient:
             raise GitHubError(f"GitHub {what}: the answer is not JSON") from error
 
     def _download(self, url: str, *, what: str, limit: int) -> bytes:
-        """Fetch a redirect target without the token, up to ``limit`` bytes."""
-        chunks: list[bytes] = []
-        size = 0
-        try:
+        """Fetch a redirect target without the token, up to ``limit`` bytes.
+
+        A download cut short starts again from its first byte.
+        """
+
+        def fetch() -> bytes:
+            chunks: list[bytes] = []
+            size = 0
             with self._client.stream("GET", url) as response:
                 _check_status(response, what)
                 for chunk in response.iter_bytes():
@@ -213,9 +259,9 @@ class GitHubClient:
                     if size > limit:
                         raise GitHubError(f"GitHub {what}: larger than {limit} bytes")
                     chunks.append(chunk)
-        except httpx2.HTTPError as error:
-            raise GitHubError(f"GitHub {what}: no answer ({type(error).__name__})") from error
-        return b"".join(chunks)
+            return b"".join(chunks)
+
+        return self._retrying(fetch, what=what)
 
 
 def _check_status(response: httpx2.Response, what: str) -> None:

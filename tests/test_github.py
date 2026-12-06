@@ -94,13 +94,75 @@ def test_a_wrong_token_is_refused(fake: FakeGitHub) -> None:
         github.run(REPOSITORY, RUNS["lint"].run_id)
 
 
-def test_an_unreachable_github_is_an_error() -> None:
-    def refuse(request: httpx2.Request) -> httpx2.Response:
-        raise httpx2.ConnectError("unreachable", request=request)
+def flaky(
+    fake: FakeGitHub,
+    *,
+    failures: int,
+    host: str = "api.github.com",
+    error: type[httpx2.RequestError],
+) -> httpx2.MockTransport:
+    """The fake GitHub, behind a connection to ``host`` that fails ``failures`` times first."""
+    failed = 0
 
-    github = GitHubClient(SecretStr(TOKEN), transport=httpx2.MockTransport(refuse))
-    with github, pytest.raises(GitHubError, match="no answer"):
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        nonlocal failed
+        if request.url.host == host and failed < failures:
+            failed += 1
+            raise error("the connection dropped", request=request)
+        return fake.answer(request)
+
+    return httpx2.MockTransport(answer)
+
+
+def patient(transport: httpx2.BaseTransport, pauses: list[float]) -> GitHubClient:
+    """A client that records its pauses instead of sleeping."""
+    return GitHubClient(SecretStr(TOKEN), transport=transport, sleep=pauses.append)
+
+
+@pytest.mark.parametrize("error", [httpx2.ConnectError, httpx2.ReadTimeout, httpx2.ReadError])
+def test_a_failed_connection_is_tried_again(
+    fake: FakeGitHub, error: type[httpx2.RequestError]
+) -> None:
+    pauses: list[float] = []
+    with patient(flaky(fake, failures=2, error=error), pauses) as github:
+        run = github.run(REPOSITORY, RUNS["lint"].run_id)
+    assert run.id == RUNS["lint"].run_id
+    assert pauses == [1.0, 2.0]
+
+
+def test_an_unreachable_github_is_tried_a_limited_number_of_times(fake: FakeGitHub) -> None:
+    pauses: list[float] = []
+    transport = flaky(fake, failures=99, error=httpx2.ConnectError)
+    with patient(transport, pauses) as github, pytest.raises(GitHubError) as caught:
         github.run(REPOSITORY, 1)
+    assert str(caught.value) == "GitHub run 1: no answer (ConnectError) after 3 attempts"
+    assert pauses == [1.0, 2.0]
+
+
+def test_an_answer_from_github_is_never_asked_again(fake: FakeGitHub) -> None:
+    fake.failures[f"/repos/{REPOSITORY}/actions/runs/1"] = 502
+    pauses: list[float] = []
+    with patient(fake.transport(), pauses) as github, pytest.raises(GitHubError, match="502"):
+        github.run(REPOSITORY, 1)
+    assert len(fake.requests) == 1
+    assert pauses == []
+
+
+def test_a_download_cut_short_starts_again(fake: FakeGitHub) -> None:
+    job_id = RUNS["typing"].job_id
+    pauses: list[float] = []
+    transport = flaky(fake, failures=1, host=LOG_HOST, error=httpx2.ReadError)
+    with patient(transport, pauses) as github:
+        text = github.job_log(REPOSITORY, job_id)
+    assert text == load_log(job_id).decode("utf-8")
+    assert pauses == [1.0]
+    # The API is asked once: only the download, which failed, is sent again.
+    assert [request.url.host for request in fake.requests] == ["api.github.com", LOG_HOST]
+
+
+def test_one_attempt_at_least() -> None:
+    with pytest.raises(ValueError, match="at least one attempt"):
+        GitHubClient(SecretStr(TOKEN), attempts=0)
 
 
 def test_a_log_redirect_to_plain_http_is_refused() -> None:
